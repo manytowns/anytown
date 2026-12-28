@@ -95,6 +95,9 @@ trap 'rm -f "$keys.new"' EXIT
   put AUTHENTIK_EMAIL__USE_TLS "$(now AUTHENTIK_EMAIL__USE_TLS false)"
   put AUTHENTIK_EMAIL__FROM "$(now AUTHENTIK_EMAIL__FROM)"
   put SIGN_UP_MAILS_A_DAY "$(now SIGN_UP_MAILS_A_DAY)"
+  for key in DISCORD_CLIENT_ID DISCORD_CLIENT_SECRET GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do
+    put "$key" "$(now "$key")"
+  done
   # What does HTTPS in front of the game is on this computer, unless .env says otherwise.
   [[ "$protocol" == http ]] ||
     put TRUSTED_PROXIES "$(now TRUSTED_PROXIES 127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16)"

@@ -29,7 +29,9 @@ beforeEach(() => {
   for (const file of compose) copyFileSync(join(repository, file), join(root, file));
   mkdirSync(join(root, "games/mytown"), { recursive: true });
   for (const part of ["setup.sh", "start.sh", "engine.sh", "settings.json", "notices"]) {
-    cpSync(join(game, part), join(root, "games/mytown", part), { recursive: true });
+    cpSync(join(game, part), join(root, "games/mytown", part), {
+      recursive: true,
+    });
   }
   change("settings.json", `"${ours}"`, `"${address}"`);
 });
@@ -169,7 +171,9 @@ describe("setup.sh", () => {
       readFileSync(script, "utf8").replace(/^ENGINE_FROM=.*$/mu, `ENGINE_FROM=file://${root}`),
     );
     const run = () =>
-      execFileSync("bash", [join(alone, "setup.sh"), "staff@example.com"], { stdio: "pipe" });
+      execFileSync("bash", [join(alone, "setup.sh"), "staff@example.com"], {
+        stdio: "pipe",
+      });
     run();
     const keys = readFileSync(join(alone, ".env"), "utf8");
     expect(readFileSync(join(alone, "engine/.env"), "utf8")).toBe(keys);
@@ -206,7 +210,26 @@ describe("setup.sh", () => {
     mkdirSync(join(root, "assets/map-sheets"), { recursive: true });
     writeFileSync(join(root, "assets/map-sheets/sheets.json"), "{}");
     const start = () =>
-      execFileSync("bash", [join(root, "games/mytown/start.sh")], { stdio: "pipe" });
+      execFileSync("bash", [join(root, "games/mytown/start.sh")], {
+        stdio: "pipe",
+      });
     expect(start).toThrow(/AUTHENTIK_EMAIL__/u);
+    // The notice has to name a service before people can log in with it.
+    const fillIn = (...lines: string[]) => {
+      const names = lines.map((line) => line.slice(0, line.indexOf("=") + 1));
+      const others = readFileSync(join(root, ".env"), "utf8")
+        .split("\n")
+        .filter((line) => !names.some((name) => line.startsWith(name)));
+      writeFileSync(join(root, ".env"), [...others, ...lines, ""].join("\n"));
+    };
+    fillIn(
+      "AUTHENTIK_EMAIL__HOST=smtp.example.com",
+      "AUTHENTIK_EMAIL__FROM=town@example.com",
+      "DISCORD_CLIENT_ID=1",
+      "DISCORD_CLIENT_SECRET=secret",
+    );
+    expect(start).toThrow(/log in with Discord/u);
+    setup("staff@example.com");
+    expect(env().get("DISCORD_CLIENT_SECRET")).toBe("secret");
   });
 });

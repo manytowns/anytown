@@ -22,6 +22,11 @@ value() { grep -m1 "^$1=" "$keys" | cut -d= -f2-; }
 if [[ "$(value PROTOCOL)" == https && ("$(value AUTHENTIK_EMAIL__HOST)" == localhost || -z "$(value AUTHENTIK_EMAIL__FROM)") ]]; then
   fail "fill in the AUTHENTIK_EMAIL__ lines in $keys first: nobody can sign up without email"
 fi
+for service in Discord Google; do
+  [[ "$(value PROTOCOL)" != https || -z "$(value "${service^^}_CLIENT_SECRET")" ]] ||
+    grep -q "$service" "games/$game/notices/privacy.md" ||
+    fail "say in notices/privacy.md that people can log in with $service first: README.md has the words"
+done
 
 [[ -d assets/universal-lpc-generator ]] || scripts/get-character-parts.sh
 install -d -m 755 runtime-data/flags runtime-data/world
@@ -60,5 +65,7 @@ done
 settings email-accounts/email-accounts.yaml &
 docker compose exec -T api pnpm --filter "./games/$game" first-start
 wait $!
+# Discord and Google, which need the settings above. Engines up to 0.1.7 don't have them.
+[[ ! -f infra/authentik/email-accounts/other-services.yaml ]] || settings email-accounts/other-services.yaml
 
 printf 'Ready: %s://%s\n' "$(value PROTOCOL)" "$(value PLAY_DOMAIN)"

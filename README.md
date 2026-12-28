@@ -67,6 +67,12 @@ Before you let anybody else in:
    `engine/docs/running.md` has them for Resend, under Email, and how to send yourself one.
 2. In Authentik, at the `auth.` address, open System > Settings and set event retention to `days=30`. The
    privacy page promises that.
+3. If you like, let people log in with Discord or Google too. `engine/docs/running.md` says how, under "Log in
+   with Discord or Google". Put this in `notices/privacy.md`, with only the services you use:
+
+   > - If you log in with Discord or Google: your account number there and your email address. We never see your
+   >   password there, and we don't keep your name or picture. Discord or Google learns that you log in here, and
+   >   when.
 
 ## The look
 
