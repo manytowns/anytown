@@ -70,6 +70,6 @@ done
 docker compose exec -T api pnpm --filter "./games/$game" first-start
 wait $!
 # Discord and Google, which need the settings above. Engines up to 0.1.7 don't have them.
-[[ ! -f infra/authentik/email-accounts/other-services.yaml ]] || settings email-accounts/other-services.yaml
+[[ -n "$only_host" || ! -f infra/authentik/email-accounts/other-services.yaml ]] || settings email-accounts/other-services.yaml
 
 printf 'Ready: %s://%s\n' "$(value PROTOCOL)" "$(value PLAY_DOMAIN)"
