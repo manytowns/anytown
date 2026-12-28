@@ -21,6 +21,7 @@ if [[ -f "$keys" ]] && ! grep -qx "GAME=$game" "$keys"; then
   fail "$keys belongs to another game. Every game needs an engine of its own."
 fi
 get_engine
+get_setting_props
 compose=(docker-compose.yml docker-compose.blank.yml)
 # Without a sign-in server: only whoever runs the world logs in.
 only_host=""
@@ -43,7 +44,6 @@ now() {
   [[ ! -f "$keys" ]] || line="$(grep -m1 "^$1=" "$keys" || true)"
   if [[ -n "${line#*=}" ]]; then printf '%s' "${line#*=}"; else printf '%s' "${2:-}"; fi
 }
-setting() { sed -nE "s/^ *\"$1\": *\"([^\"]*)\",? *\$/\1/p" "$here/settings.json"; }
 uuid() {
   local hex
   hex="$(openssl rand -hex 16)"
@@ -81,6 +81,8 @@ trap 'rm -f "$keys.new"' EXIT
   put COMPOSE_FILE "$(IFS=:; printf %s "${compose[*]}")"
   put BRAND_NAME "\"$name\""
   put SHOW_POWERED_BY "$powered_by"
+  # The folder of the setting's props, beside the game's.
+  put SETTING_PROPS "$([[ -z "$(setting settingProps)" ]] || setting setting)"
   put PROTOCOL "$protocol"
   put PLAY_DOMAIN "play.$address"
   put APP_DOMAIN "app.$address"

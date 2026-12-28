@@ -1,8 +1,17 @@
 import type { Game } from "@manytowns/api/src/game/game.ts";
+import { readGameProps } from "@manytowns/wa-maps/src/read-game-props.ts";
 import { builtMapPath } from "@manytowns/wa-maps/src/plan/built-paths.ts";
+import { basename } from "node:path";
+import { fileURLToPath } from "node:url";
 import { loadSettings } from "./settings.ts";
 
-const { name, tagline, setting, runBy, settingHome, firstTown } = loadSettings();
+const { name, tagline, setting, settingProps, runBy, settingHome, firstTown } = loadSettings();
+
+/** The props of the setting, and under `props` in this folder any of the game's own. */
+const props =
+  setting && settingProps
+    ? readGameProps(basename(fileURLToPath(new URL("..", import.meta.url))), setting)
+    : undefined;
 
 /**
  * This game's answers to what the engine asks. Each one it leaves out has a default that is good
@@ -11,5 +20,6 @@ const { name, tagline, setting, runBy, settingHome, firstTown } = loadSettings()
 export const game: Game = {
   name: "blank",
   site: { name, tagline, setting, worldLists: { runBy, settingHome } },
+  ...(props ? { props } : {}),
   open: () => ({ places: { town: builtMapPath(firstTown) } }),
 };

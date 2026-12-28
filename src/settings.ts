@@ -7,6 +7,8 @@ export interface Settings {
   tagline: string;
   /** Which setting it is played in, the same in every world of it. Missing: a world by itself. */
   setting?: string;
+  /** Where the setting's props are: the address of a git repository, "#" and a version. */
+  settingProps?: string;
   /** Who runs it, as players of other worlds read it. */
   runBy?: string;
   /** Who keeps the list of the setting's worlds, when the directory at manytowns.com doesn't know. */
@@ -45,6 +47,12 @@ const CHECKS: Readonly<Record<keyof Settings, Check>> = {
         value.length <= 40 &&
         /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value)),
     'left out, or 1 to 40 small letters, digits and single dashes, such as "old-mill"',
+  ],
+  settingProps: [
+    (value) =>
+      value === undefined ||
+      (typeof value === "string" && /^[^\s"\\#-][^\s"\\#]*#[A-Za-z0-9][\w.-]*$/u.test(value)),
+    'left out, or an address and a version, such as "https://example.com/old-mill.git#v1"',
   ],
   runBy: [(value) => value === undefined || words(80)(value), "left out, or 1 to 80 letters"],
   settingHome: [
@@ -87,6 +95,9 @@ export function readSettings(given: unknown): Settings {
       Object.hasOwn(CHECKS, key) ? [] : [`"${key}" is not a setting.`],
     ),
   ];
+  if (values.settingProps !== undefined && values.setting === undefined) {
+    wrong.push('"settingProps" needs a "setting" too.');
+  }
   if (wrong.length > 0) throw new Error(`settings.json: ${wrong.join(" ")}`);
   return values as unknown as Settings;
 }

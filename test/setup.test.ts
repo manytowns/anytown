@@ -9,6 +9,7 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -186,6 +187,80 @@ describe("setup.sh", () => {
     // A running game has this very folder open.
     expect(statSync(join(inside, "notices")).ino).toBe(folder);
     expect(readFileSync(join(alone, ".env"), "utf8")).toBe(keys);
+  });
+
+  describe("with the props of a setting", () => {
+    let mill: string;
+    const git = (...words: string[]) =>
+      execFileSync("git", [
+        "-C",
+        mill,
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@example.com",
+        ...words,
+      ]);
+    const version = (tag: string, says: string) => {
+      writeFileSync(join(mill, "props/catalog.json"), says);
+      git("add", ".");
+      git("commit", "-qm", tag);
+      git("tag", tag);
+    };
+    const settle = (from: string) =>
+      change(
+        "settings.json",
+        '"poweredBy"',
+        `"setting": "old-mill",\n  "settingProps": "${from}",\n  "poweredBy"`,
+      );
+    const fetched = (file: string) => join(root, "games/old-mill", file);
+    beforeEach(() => {
+      mill = join(root, "elsewhere");
+      for (const folder of ["props", "map-sheets", "src"]) {
+        mkdirSync(join(mill, folder), { recursive: true });
+      }
+      writeFileSync(join(mill, "map-sheets/sheets.json"), "{}");
+      writeFileSync(join(mill, "src/server.ts"), "");
+      writeFileSync(join(mill, "package.json"), "{}");
+      git("init", "-q");
+      version("v1", "one");
+      version("v2", "two");
+    });
+
+    it("fetches the version it names, and only lists and pictures", () => {
+      settle(`file://${mill}#v1`);
+      expect(setup("staff@example.com")).toContain("Getting the props of old-mill, v1");
+      expect(env().get("SETTING_PROPS")).toBe("old-mill");
+      expect(readFileSync(fetched("props/catalog.json"), "utf8")).toBe("one");
+      expect(existsSync(fetched("map-sheets/sheets.json"))).toBe(true);
+      expect(existsSync(fetched("package.json"))).toBe(false);
+      expect(existsSync(fetched("src"))).toBe(false);
+      expect(statSync(fetched(".")).mode & 0o777).toBe(0o755);
+      expect(setup()).not.toContain("Getting the props");
+
+      change("settings.json", "#v1", "#v2");
+      setup();
+      expect(readFileSync(fetched("props/catalog.json"), "utf8")).toBe("two");
+      change("settings.json", "#v2", "#v3");
+      expect(() => setup()).toThrow(/could not get v3/u);
+      expect(readFileSync(fetched("props/catalog.json"), "utf8")).toBe("two");
+    });
+
+    it("leaves alone a folder it didn't make, and takes no links", () => {
+      settle(`file://${mill}#v1`);
+      mkdirSync(fetched("props"), { recursive: true });
+      expect(() => setup("staff@example.com")).toThrow(/there already/u);
+      rmSync(fetched("."), { recursive: true });
+      symlinkSync("/etc/hosts", join(mill, "props/taxonomy.json"));
+      version("v4", "four");
+      change("settings.json", "#v1", "#v4");
+      expect(() => setup("staff@example.com")).toThrow(/links in them/u);
+    });
+
+    it("needs none when settings.json names none", () => {
+      setup("staff@example.com");
+      expect(env().get("SETTING_PROPS")).toBe("");
+    });
   });
 
   it("asks who the first staff member is", () => {

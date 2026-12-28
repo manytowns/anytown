@@ -15,6 +15,7 @@ fail() {
 source "$(dirname "${BASH_SOURCE[0]}")/engine.sh"
 grep -qsx "GAME=$game" "$keys" || fail "run setup.sh first"
 get_engine
+get_setting_props
 cd "$engine"
 [[ -f assets/map-sheets/sheets.json ]] ||
   fail "the engine's map pictures are missing: run 'git checkout -- assets/map-sheets' in $engine"

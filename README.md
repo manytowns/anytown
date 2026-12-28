@@ -40,22 +40,29 @@ itself alone: your game is copied into it each time.
 
 ## settings.json
 
-| Setting       | What it is                                                                                        |
-| ------------- | ------------------------------------------------------------------------------------------------- |
-| `name`        | What the game is called.                                                                          |
-| `tagline`     | The line under the name.                                                                          |
-| `setting`     | May be left out. The setting it is played in, such as `old-mill` (below).                         |
-| `runBy`       | May be left out. Who runs it, as players of other worlds read it.                                 |
-| `settingHome` | May be left out. The world that keeps the list of your setting, if manytowns.com doesn't have it. |
-| `poweredBy`   | `true`: a small "Powered by Manytowns" under your logo. `false`: nothing.                         |
-| `address`     | Where it lives. Anything ending in `.localhost` works on your own computer only.                  |
-| `firstTown`   | The town people arrive in: `starter-town`, or one you add in `src/towns.ts`.                      |
-| `signIn`      | `email`: people sign up with an email address. `host`: only you log in (below).                   |
-| `minimumAge`  | How old players must be, 18 or more. If you change it, change it in `notices/` too.               |
+| Setting        | What it is                                                                                        |
+| -------------- | ------------------------------------------------------------------------------------------------- |
+| `name`         | What the game is called.                                                                          |
+| `tagline`      | The line under the name.                                                                          |
+| `setting`      | May be left out. The setting it is played in, such as `old-mill` (below).                         |
+| `settingProps` | May be left out. Where your setting's own props are (below).                                      |
+| `runBy`        | May be left out. Who runs it, as players of other worlds read it.                                 |
+| `settingHome`  | May be left out. The world that keeps the list of your setting, if manytowns.com doesn't have it. |
+| `poweredBy`    | `true`: a small "Powered by Manytowns" under your logo. `false`: nothing.                         |
+| `address`      | Where it lives. Anything ending in `.localhost` works on your own computer only.                  |
+| `firstTown`    | The town people arrive in: `starter-town`, or one you add in `src/towns.ts`.                      |
+| `signIn`       | `email`: people sign up with an email address. `host`: only you log in (below).                   |
+| `minimumAge`   | How old players must be, 18 or more. If you change it, change it in `notices/` too.               |
 
 `setting` is for a world that shares its setting with others, such as a farm that players run beside a bigger
 game. Write it exactly as the others do. Without it, yours is a world by itself. Anybody can read it, with the
 game's name, address and engine version, at `/world.json` on the `play.` address.
+
+Some settings have props of their own, such as their signs and lamps. The people who run the setting give you the
+address and the version, and you put both in `settingProps`: `"https://example.com/old-mill.git#v1"`. The props are
+then in the map maker, beside Manytowns' own. For a newer version, change what is after the `#`. When you add
+props to a world that is already running, publish them on the staff page "Props" too, so that they can be put down in
+its rooms.
 
 Your world is private until you make it public, on the staff page "Other worlds". Until then only people who know
 its address can come.
