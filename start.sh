@@ -19,7 +19,10 @@ cd "$engine"
 [[ -f assets/map-sheets/sheets.json ]] ||
   fail "the engine's map pictures are missing: run 'git checkout -- assets/map-sheets' in $engine"
 value() { grep -m1 "^$1=" "$keys" | cut -d= -f2-; }
-if [[ "$(value PROTOCOL)" == https && ("$(value AUTHENTIK_EMAIL__HOST)" == localhost || -z "$(value AUTHENTIK_EMAIL__FROM)") ]]; then
+# Only whoever runs the world logs in, so there is no sign-in server.
+only_host=""
+[[ "$(value COMPOSE_FILE)" != *docker-compose.light.yml* ]] || only_host=true
+if [[ -z "$only_host" && "$(value PROTOCOL)" == https && ("$(value AUTHENTIK_EMAIL__HOST)" == localhost || -z "$(value AUTHENTIK_EMAIL__FROM)") ]]; then
   fail "fill in the AUTHENTIK_EMAIL__ lines in $keys first: nobody can sign up without email"
 fi
 
@@ -52,12 +55,12 @@ settings() {
   done
   fail "the sign-in server refused its settings: $(tail -n 4 <<<"$said")"
 }
-settings email-accounts/player-management-token.yaml custom/play-oidc.yaml custom/app-forward-auth.yaml
+[[ -n "$only_host" ]] || settings email-accounts/player-management-token.yaml custom/play-oidc.yaml custom/app-forward-auth.yaml
 # Sign-in settings of the game's own, which its compose.yml puts in /blueprints/game.
 for file in "games/$game"/blueprints/*.yaml; do
-  [[ ! -f "$file" ]] || settings "game/$(basename "$file")"
+  [[ -n "$only_host" || ! -f "$file" ]] || settings "game/$(basename "$file")"
 done
-settings email-accounts/email-accounts.yaml &
+[[ -n "$only_host" ]] || settings email-accounts/email-accounts.yaml &
 docker compose exec -T api pnpm --filter "./games/$game" first-start
 wait $!
 

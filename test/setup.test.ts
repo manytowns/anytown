@@ -20,6 +20,7 @@ import { loadSettings } from "../src/settings.ts";
 const game = fileURLToPath(new URL("..", import.meta.url));
 const repository = join(game, "../..");
 const compose = ["docker-compose.yml", "docker-compose.blank.yml"];
+const light = "docker-compose.light.yml";
 const { address: ours, firstTown, name } = loadSettings();
 const address = "mytown.localhost";
 let root: string;
@@ -208,5 +209,30 @@ describe("setup.sh", () => {
     const start = () =>
       execFileSync("bash", [join(root, "games/mytown/start.sh")], { stdio: "pipe" });
     expect(start).toThrow(/AUTHENTIK_EMAIL__/u);
+  });
+
+  it("leaves the sign-in server out where only the host logs in", () => {
+    copyFileSync(join(repository, light), join(root, light));
+    change("settings.json", `"${address}"`, '"mytown.example"');
+    change("settings.json", '"signIn": "email"', '"signIn": "host"');
+    // Nobody signs up, so there is no privacy page to fill in.
+    appendFileSync(join(root, "games/mytown/notices/privacy.md"), "WRITE HERE\n");
+    expect(setup("ada@example.com")).toContain("HOST_PASSWORD");
+    const made = env();
+    expect(made.get("COMPOSE_FILE")).toBe([...compose, light].join(":"));
+    expect(made.get("HOST_PASSWORD")).toMatch(/^[0-9a-f]{24}$/u);
+    setup();
+    expect(env().get("HOST_PASSWORD")).toBe(made.get("HOST_PASSWORD"));
+
+    // Letting people sign up later brings it back.
+    change("settings.json", '"signIn": "host"', '"signIn": "email"');
+    writeFileSync(join(root, "games/mytown/notices/privacy.md"), "# Privacy\n");
+    setup();
+    expect(env().get("COMPOSE_FILE")).toBe(compose.join(":"));
+  });
+
+  it("says when the engine is too old for that", () => {
+    change("settings.json", '"signIn": "email"', '"signIn": "host"');
+    expect(() => setup("ada@example.com")).toThrow(/0\.1\.8/u);
   });
 });

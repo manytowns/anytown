@@ -7,13 +7,20 @@ export interface Settings {
   tagline: string;
   /** Which setting it is played in, the same in every world of it. Missing: a world by itself. */
   setting?: string;
+  /** Who runs it, as players of other worlds read it. */
+  runBy?: string;
+  /** Who keeps the list of the setting's worlds, when the directory at manytowns.com doesn't know. */
+  settingHome?: string;
   /** A small "Powered by Manytowns" under the logo, where people log in. */
   poweredBy: boolean;
   /** The site's address. Its parts go in front: play., app., maps. and auth. */
   address: string;
   firstTown: string;
-  /** With an email address and a password: the only way in the engine brings itself. */
-  signIn: "email";
+  /**
+   * "email": people sign up with an email address and a password. "host": only whoever runs the world
+   * logs in, and everybody else comes from another world.
+   */
+  signIn: "email" | "host";
   minimumAge: number;
 }
 
@@ -34,8 +41,18 @@ const CHECKS: Readonly<Record<keyof Settings, Check>> = {
   setting: [
     (value) =>
       value === undefined ||
-      (typeof value === "string" && value.length <= 40 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value)),
+      (typeof value === "string" &&
+        value.length <= 40 &&
+        /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value)),
     'left out, or 1 to 40 small letters, digits and single dashes, such as "old-mill"',
+  ],
+  runBy: [(value) => value === undefined || words(80)(value), "left out, or 1 to 80 letters"],
+  settingHome: [
+    (value) =>
+      value === undefined ||
+      (typeof value === "string" &&
+        /^(?:https:\/\/[a-z0-9.-]+|http:\/\/[a-z0-9.-]+\.localhost)(?::\d+)?$/u.test(value)),
+    'left out, or the address of a world, such as "https://play.mill.example"',
   ],
   poweredBy: [(value) => typeof value === "boolean", "true or false"],
   address: [
@@ -49,7 +66,7 @@ const CHECKS: Readonly<Record<keyof Settings, Check>> = {
     (value) => typeof value === "string" && Object.hasOwn(TOWNS, value),
     `one of: ${Object.keys(TOWNS).join(", ")}`,
   ],
-  signIn: [(value) => value === "email", '"email"'],
+  signIn: [(value) => value === "email" || value === "host", '"email" or "host"'],
   minimumAge: [
     (value) => Number.isInteger(value) && Number(value) >= 18 && Number(value) <= 99,
     "a whole number, 18 or more",
