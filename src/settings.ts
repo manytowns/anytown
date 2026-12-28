@@ -23,6 +23,8 @@ export interface Settings {
    * logs in, and everybody else comes from another world.
    */
   signIn: "email" | "host";
+  /** Anybody can try it without an account. Their character is deleted a day after they were last here. */
+  tryWithoutAccount?: boolean;
   minimumAge: number;
 }
 
@@ -75,6 +77,10 @@ const CHECKS: Readonly<Record<keyof Settings, Check>> = {
     `one of: ${Object.keys(TOWNS).join(", ")}`,
   ],
   signIn: [(value) => value === "email" || value === "host", '"email" or "host"'],
+  tryWithoutAccount: [
+    (value) => value === undefined || typeof value === "boolean",
+    "left out, or true or false",
+  ],
   minimumAge: [
     (value) => Number.isInteger(value) && Number(value) >= 18 && Number(value) <= 99,
     "a whole number, 18 or more",
@@ -97,6 +103,10 @@ export function readSettings(given: unknown): Settings {
   ];
   if (values.settingProps !== undefined && values.setting === undefined) {
     wrong.push('"settingProps" needs a "setting" too.');
+  }
+  // The engine asks whoever comes in this way to say they are 18, whatever this game's own age is.
+  if (values.tryWithoutAccount === true && Number(values.minimumAge) > 18) {
+    wrong.push('"tryWithoutAccount" needs a "minimumAge" of 18.');
   }
   if (wrong.length > 0) throw new Error(`settings.json: ${wrong.join(" ")}`);
   return values as unknown as Settings;

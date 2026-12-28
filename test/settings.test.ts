@@ -36,6 +36,14 @@ describe("the game's settings", () => {
     expect(() => readSettings({ ...settings, runBy: "" })).toThrow("runBy");
   });
 
+  it("can let people try it without an account, when 18 is old enough", () => {
+    expect(settings.tryWithoutAccount).toBe(false);
+    const open = { ...settings, tryWithoutAccount: true };
+    expect(readSettings(open).tryWithoutAccount).toBe(true);
+    expect(() => readSettings({ ...open, minimumAge: 21 })).toThrow("tryWithoutAccount");
+    expect(() => readSettings({ ...open, tryWithoutAccount: "yes" })).toThrow("tryWithoutAccount");
+  });
+
   it("lets nobody under 18 in, and takes no way in but email and the host's own", () => {
     expect(readSettings({ ...settings, signIn: "host" }).signIn).toBe("host");
     expect(() => readSettings({ ...settings, minimumAge: 13 })).toThrow("minimumAge");

@@ -40,19 +40,20 @@ itself alone: your game is copied into it each time.
 
 ## settings.json
 
-| Setting        | What it is                                                                                        |
-| -------------- | ------------------------------------------------------------------------------------------------- |
-| `name`         | What the game is called.                                                                          |
-| `tagline`      | The line under the name.                                                                          |
-| `setting`      | May be left out. The setting it is played in, such as `old-mill` (below).                         |
-| `settingProps` | May be left out. Where your setting's own props are (below).                                      |
-| `runBy`        | May be left out. Who runs it, as players of other worlds read it.                                 |
-| `settingHome`  | May be left out. The world that keeps the list of your setting, if manytowns.com doesn't have it. |
-| `poweredBy`    | `true`: a small "Powered by Manytowns" under your logo. `false`: nothing.                         |
-| `address`      | Where it lives. Anything ending in `.localhost` works on your own computer only.                  |
-| `firstTown`    | The town people arrive in: `starter-town`, or one you add in `src/towns.ts`.                      |
-| `signIn`       | `email`: people sign up with an email address. `host`: only you log in (below).                   |
-| `minimumAge`   | How old players must be, 18 or more. If you change it, change it in `notices/` too.               |
+| Setting             | What it is                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------- |
+| `name`              | What the game is called.                                                                          |
+| `tagline`           | The line under the name.                                                                          |
+| `setting`           | May be left out. The setting it is played in, such as `old-mill` (below).                         |
+| `settingProps`      | May be left out. Where your setting's own props are (below).                                      |
+| `runBy`             | May be left out. Who runs it, as players of other worlds read it.                                 |
+| `settingHome`       | May be left out. The world that keeps the list of your setting, if manytowns.com doesn't have it. |
+| `poweredBy`         | `true`: a small "Powered by Manytowns" under your logo. `false`: nothing.                         |
+| `address`           | Where it lives. Anything ending in `.localhost` works on your own computer only.                  |
+| `firstTown`         | The town people arrive in: `starter-town`, or one you add in `src/towns.ts`.                      |
+| `signIn`            | `email`: people sign up with an email address. `host`: only you log in (below).                   |
+| `tryWithoutAccount` | May be left out. `true`: anybody can try it without an account (below).                           |
+| `minimumAge`        | How old players must be, 18 or more. If you change it, change it in `notices/` too.               |
 
 `setting` is for a world that shares its setting with others, such as a farm that players run beside a bigger
 game. Write it exactly as the others do. Without it, yours is a world by itself. Anybody can read it, with the
@@ -76,6 +77,20 @@ With `"signIn": "host"` only you log in, and your friends walk in with their cha
 is no sign-up and no email, it needs less than half the memory, and you can skip `privacy.md`. Set `setting` to the
 bigger game's, start your world, and say on "Other worlds" who may come in. You can make an invite link there.
 `engine/docs/running.md` has the rest, under "A lighter world".
+
+### Without an account
+
+With `"tryWithoutAccount": true`, people can choose "Try it without an account" where they log in, or start at `/try`
+on the `play.` address. They get a name and a figure in one press, and share the town with everybody. A day after they
+were last here, their character is deleted. Staff see them on the Players page, marked "visitor", and can ban them.
+
+Put this in `notices/privacy.md`:
+
+> - If you try it without an account: your character, until about a day after you were last here.
+>   Your internet address stays in memory for a day, to count how many people come in from one place.
+
+`engine/docs/a-game.md` has the rest, under "Without an account": something to pick first, a town for each visitor
+alone, and how many may come in.
 
 ### A real address
 
