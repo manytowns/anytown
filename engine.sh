@@ -1,7 +1,7 @@
 # Which engine this game runs on. To move to a newer one, change the version and run setup.sh and
 # start.sh. An address you log in to with a key works too, such as git@github.com:you/engine.git.
 ENGINE_FROM=https://github.com/manytowns/manytowns.git
-ENGINE_VERSION=v0.1.13
+ENGINE_VERSION=v0.1.14
 
 # The rest is for setup.sh and start.sh, which read this file. They find the game in $here, its keys
 # in $keys and the engine in $engine, where Docker has to run.
