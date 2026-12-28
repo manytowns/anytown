@@ -7,7 +7,9 @@ You need Docker (Compose 2.24.4 or newer), git, Python 3 and `openssl`, and abou
 
 ## Make your own
 
-1. Copy this folder and give it your game's name, in small letters, such as `mytown`.
+1. On GitHub, press **Use this template** and give the new repository your game's name, in small letters,
+   such as `mytown`. Then clone it to the computer the game will run on. Without GitHub, copy this folder
+   and name it the same way.
 2. Fill in `settings.json` (below).
 3. Read the two pages in `notices/` and make them yours. Fill in the lines in `privacy.md` that say
    WRITE HERE.
