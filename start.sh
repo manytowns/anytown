@@ -15,13 +15,22 @@ fail() {
 source "$(dirname "${BASH_SOURCE[0]}")/engine.sh"
 grep -qsx "GAME=$game" "$keys" || fail "run setup.sh first"
 get_engine
+get_setting_props
 cd "$engine"
 [[ -f assets/map-sheets/sheets.json ]] ||
   fail "the engine's map pictures are missing: run 'git checkout -- assets/map-sheets' in $engine"
 value() { grep -m1 "^$1=" "$keys" | cut -d= -f2-; }
-if [[ "$(value PROTOCOL)" == https && ("$(value AUTHENTIK_EMAIL__HOST)" == localhost || -z "$(value AUTHENTIK_EMAIL__FROM)") ]]; then
+# Only whoever runs the world logs in, so there is no sign-in server.
+only_host=""
+[[ "$(value COMPOSE_FILE)" != *docker-compose.light.yml* ]] || only_host=true
+if [[ -z "$only_host" && "$(value PROTOCOL)" == https && ("$(value AUTHENTIK_EMAIL__HOST)" == localhost || -z "$(value AUTHENTIK_EMAIL__FROM)") ]]; then
   fail "fill in the AUTHENTIK_EMAIL__ lines in $keys first: nobody can sign up without email"
 fi
+for service in Discord Google; do
+  [[ "$(value PROTOCOL)" != https || -z "$(value "${service^^}_CLIENT_SECRET")" ]] ||
+    grep -q "$service" "games/$game/notices/privacy.md" ||
+    fail "say in notices/privacy.md that people can log in with $service first: README.md has the words"
+done
 
 [[ -d assets/universal-lpc-generator ]] || scripts/get-character-parts.sh
 install -d -m 755 runtime-data/flags runtime-data/world
@@ -52,13 +61,15 @@ settings() {
   done
   fail "the sign-in server refused its settings: $(tail -n 4 <<<"$said")"
 }
-settings email-accounts/player-management-token.yaml custom/play-oidc.yaml custom/app-forward-auth.yaml
+[[ -n "$only_host" ]] || settings email-accounts/player-management-token.yaml custom/play-oidc.yaml custom/app-forward-auth.yaml
 # Sign-in settings of the game's own, which its compose.yml puts in /blueprints/game.
 for file in "games/$game"/blueprints/*.yaml; do
-  [[ ! -f "$file" ]] || settings "game/$(basename "$file")"
+  [[ -n "$only_host" || ! -f "$file" ]] || settings "game/$(basename "$file")"
 done
-settings email-accounts/email-accounts.yaml &
+[[ -n "$only_host" ]] || settings email-accounts/email-accounts.yaml &
 docker compose exec -T api pnpm --filter "./games/$game" first-start
 wait $!
+# Discord and Google, which need the settings above. Engines up to 0.1.7 don't have them.
+[[ ! -f infra/authentik/email-accounts/other-services.yaml ]] || settings email-accounts/other-services.yaml
 
 printf 'Ready: %s://%s\n' "$(value PROTOCOL)" "$(value PLAY_DOMAIN)"

@@ -27,7 +27,17 @@ describe("the game's settings", () => {
     }
   });
 
-  it("lets nobody under 18 in, and takes no way in but email", () => {
+  it("can say who runs it, and who keeps the list of its setting", () => {
+    const more = { runBy: "Ada", settingHome: "https://play.mill.example" };
+    expect(readSettings({ ...settings, ...more })).toMatchObject(more);
+    for (const settingHome of ["play.mill.example", "http://mill.example", "https://a.example/b"]) {
+      expect(() => readSettings({ ...settings, settingHome })).toThrow("settingHome");
+    }
+    expect(() => readSettings({ ...settings, runBy: "" })).toThrow("runBy");
+  });
+
+  it("lets nobody under 18 in, and takes no way in but email and the host's own", () => {
+    expect(readSettings({ ...settings, signIn: "host" }).signIn).toBe("host");
     expect(() => readSettings({ ...settings, minimumAge: 13 })).toThrow("minimumAge");
     expect(() => readSettings({ ...settings, signIn: "anybody" })).toThrow("signIn");
   });

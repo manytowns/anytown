@@ -21,7 +21,15 @@ if [[ -f "$keys" ]] && ! grep -qx "GAME=$game" "$keys"; then
   fail "$keys belongs to another game. Every game needs an engine of its own."
 fi
 get_engine
+get_setting_props
 compose=(docker-compose.yml docker-compose.blank.yml)
+# Without a sign-in server: only whoever runs the world logs in.
+only_host=""
+if grep -qE '^ *"signIn": *"host",? *$' "$here/settings.json"; then
+  only_host=true
+  compose+=(docker-compose.light.yml)
+  [[ -f "$engine/docker-compose.light.yml" ]] || fail '"signIn": "host" needs engine 0.1.8 or newer (engine.sh)'
+fi
 # Containers and settings of the game's own, laid over the engine's.
 [[ ! -f "$here/compose.yml" ]] || compose+=("games/$game/compose.yml")
 # Up to version 0.1.1 of the engine these names began with WA_. What they say stays.
@@ -36,7 +44,6 @@ now() {
   [[ ! -f "$keys" ]] || line="$(grep -m1 "^$1=" "$keys" || true)"
   if [[ -n "${line#*=}" ]]; then printf '%s' "${line#*=}"; else printf '%s' "${2:-}"; fi
 }
-setting() { sed -nE "s/^ *\"$1\": *\"([^\"]*)\",? *\$/\1/p" "$here/settings.json"; }
 uuid() {
   local hex
   hex="$(openssl rand -hex 16)"
@@ -56,7 +63,7 @@ staff="${1:-$(now PLATFORM_ADMIN_EMAILS)}"
   fail "say who the first staff member is: ./setup.sh you@example.com"
 protocol=https
 [[ "$address" != *.localhost ]] || protocol=http
-if [[ "$protocol" == https ]] && grep -q 'WRITE HERE' "$here"/notices/*.md; then
+if [[ "$protocol" == https && -z "$only_host" ]] && grep -q 'WRITE HERE' "$here"/notices/*.md; then
   fail "fill in the WRITE HERE lines in notices/ before other people can reach the game"
 fi
 
@@ -74,6 +81,8 @@ trap 'rm -f "$keys.new"' EXIT
   put COMPOSE_FILE "$(IFS=:; printf %s "${compose[*]}")"
   put BRAND_NAME "\"$name\""
   put SHOW_POWERED_BY "$powered_by"
+  # The folder of the setting's props, beside the game's.
+  put SETTING_PROPS "$([[ -z "$(setting settingProps)" ]] || setting setting)"
   put PROTOCOL "$protocol"
   put PLAY_DOMAIN "play.$address"
   put APP_DOMAIN "app.$address"
@@ -95,6 +104,10 @@ trap 'rm -f "$keys.new"' EXIT
   put AUTHENTIK_EMAIL__USE_TLS "$(now AUTHENTIK_EMAIL__USE_TLS false)"
   put AUTHENTIK_EMAIL__FROM "$(now AUTHENTIK_EMAIL__FROM)"
   put SIGN_UP_MAILS_A_DAY "$(now SIGN_UP_MAILS_A_DAY)"
+  for key in DISCORD_CLIENT_ID DISCORD_CLIENT_SECRET GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do
+    put "$key" "$(now "$key")"
+  done
+  [[ -z "$only_host" ]] || put HOST_PASSWORD "$(now HOST_PASSWORD "$(openssl rand -hex 12)")"
   # What does HTTPS in front of the game is on this computer, unless .env says otherwise.
   [[ "$protocol" == http ]] ||
     put TRUSTED_PROXIES "$(now TRUSTED_PROXIES 127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16)"
@@ -119,4 +132,8 @@ trap 'rm -f "$keys.new"' EXIT
 mv "$keys.new" "$keys"
 
 printf 'Wrote the keys of %s, at %s://play.%s\n' "$game" "$protocol" "$address"
-printf 'Now run start.sh. Then log in with your email address and AUTHENTIK_BOOTSTRAP_PASSWORD from .env.\n'
+if [[ -n "$only_host" ]]; then
+  printf 'Now run start.sh. Then log in with HOST_PASSWORD from .env.\n'
+else
+  printf 'Now run start.sh. Then log in with your email address and AUTHENTIK_BOOTSTRAP_PASSWORD from .env.\n'
+fi

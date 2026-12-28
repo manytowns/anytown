@@ -1,7 +1,7 @@
 # Which engine this game runs on. To move to a newer one, change the version and run setup.sh and
 # start.sh. An address you log in to with a key works too, such as git@github.com:you/engine.git.
 ENGINE_FROM=https://github.com/manytowns/manytowns.git
-ENGINE_VERSION=v0.1.7
+ENGINE_VERSION=v0.1.8
 
 # The rest is for setup.sh and start.sh, which read this file. They find the game in $here, its keys
 # in $keys and the engine in $engine, where Docker has to run.
@@ -17,6 +17,9 @@ else
   engine="$here/engine"
   keys="$here/.env"
 fi
+
+# A line of settings.json that is in quotes.
+setting() { sed -nE "s/^ *\"$1\": *\"([^\"]*)\",? *\$/\1/p" "$here/settings.json"; }
 
 # Gets the engine at its version, and puts the game in it. Programs in Docker read these files, so
 # they can't be for their owner alone.
@@ -37,4 +40,37 @@ get_engine() (
   find "$engine/games/$game" -name node_modules -prune -o ! -type d -exec rm -f {} +
   tar -C "$here" --exclude=./engine --exclude=./.git --exclude=./.env --exclude=node_modules -cf - . |
     tar -C "$engine/games/$game" -xf -
+)
+
+# Gets the props of the setting, when settings.json says where they are. Only the lists and the
+# finished pictures come along: nothing in there is ever run.
+get_setting_props() (
+  umask 022
+  from="$(setting settingProps)"
+  [[ -n "$from" ]] || return 0
+  name="$(setting setting)"
+  [[ "$name" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || fail '"settingProps" needs a "setting" too, in settings.json'
+  [[ "$name" != "$game" ]] || fail "this folder has the name of its setting: give it another"
+  [[ "$from" == *#?* ]] || fail '"settingProps" needs a version at its end, such as #v1'
+  grep -q SETTING_PROPS "$engine/docker-compose.blank.yml" ||
+    fail '"settingProps" needs engine 0.1.8 or newer (engine.sh)'
+  folder="$engine/games/$name"
+  [[ "$(cat "$folder/fetched-from" 2>/dev/null)" != "$from" ]] || return 0
+  [[ ! -e "$folder" || -f "$folder/fetched-from" ]] || fail "$folder is there already, and setup.sh didn't put it there"
+  printf 'Getting the props of %s, %s.\n' "$name" "${from##*#}"
+  got="$(mktemp -d)"
+  trap 'rm -rf "$got"' EXIT
+  git init -q "$got/git"
+  git -C "$got/git" fetch -q --depth 1 -- "${from%#*}" "refs/tags/${from##*#}" ||
+    fail "could not get ${from##*#} from ${from%#*} (settingProps in settings.json)"
+  if git -C "$got/git" ls-tree -r FETCH_HEAD props map-sheets | grep -qv '^100'; then
+    fail "the props of $name have links in them, which could lead anywhere"
+  fi
+  mkdir "$got/new"
+  git -C "$got/git" archive FETCH_HEAD props map-sheets | tar -C "$got/new" -xf - ||
+    fail "${from%#*} has no props and map-sheets folders in it"
+  printf '%s\n' "$from" >"$got/new/fetched-from"
+  chmod 755 "$got/new"
+  rm -rf "$folder"
+  mv "$got/new" "$folder"
 )

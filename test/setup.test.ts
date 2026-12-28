@@ -9,6 +9,7 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -20,6 +21,7 @@ import { loadSettings } from "../src/settings.ts";
 const game = fileURLToPath(new URL("..", import.meta.url));
 const repository = join(game, "../..");
 const compose = ["docker-compose.yml", "docker-compose.blank.yml"];
+const light = "docker-compose.light.yml";
 const { address: ours, firstTown, name } = loadSettings();
 const address = "mytown.localhost";
 let root: string;
@@ -29,7 +31,9 @@ beforeEach(() => {
   for (const file of compose) copyFileSync(join(repository, file), join(root, file));
   mkdirSync(join(root, "games/mytown"), { recursive: true });
   for (const part of ["setup.sh", "start.sh", "engine.sh", "settings.json", "notices"]) {
-    cpSync(join(game, part), join(root, "games/mytown", part), { recursive: true });
+    cpSync(join(game, part), join(root, "games/mytown", part), {
+      recursive: true,
+    });
   }
   change("settings.json", `"${ours}"`, `"${address}"`);
 });
@@ -169,7 +173,9 @@ describe("setup.sh", () => {
       readFileSync(script, "utf8").replace(/^ENGINE_FROM=.*$/mu, `ENGINE_FROM=file://${root}`),
     );
     const run = () =>
-      execFileSync("bash", [join(alone, "setup.sh"), "staff@example.com"], { stdio: "pipe" });
+      execFileSync("bash", [join(alone, "setup.sh"), "staff@example.com"], {
+        stdio: "pipe",
+      });
     run();
     const keys = readFileSync(join(alone, ".env"), "utf8");
     expect(readFileSync(join(alone, "engine/.env"), "utf8")).toBe(keys);
@@ -185,6 +191,80 @@ describe("setup.sh", () => {
     // A running game has this very folder open.
     expect(statSync(join(inside, "notices")).ino).toBe(folder);
     expect(readFileSync(join(alone, ".env"), "utf8")).toBe(keys);
+  });
+
+  describe("with the props of a setting", () => {
+    let mill: string;
+    const git = (...words: string[]) =>
+      execFileSync("git", [
+        "-C",
+        mill,
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@example.com",
+        ...words,
+      ]);
+    const version = (tag: string, says: string) => {
+      writeFileSync(join(mill, "props/catalog.json"), says);
+      git("add", ".");
+      git("commit", "-qm", tag);
+      git("tag", tag);
+    };
+    const settle = (from: string) =>
+      change(
+        "settings.json",
+        '"poweredBy"',
+        `"setting": "old-mill",\n  "settingProps": "${from}",\n  "poweredBy"`,
+      );
+    const fetched = (file: string) => join(root, "games/old-mill", file);
+    beforeEach(() => {
+      mill = join(root, "elsewhere");
+      for (const folder of ["props", "map-sheets", "src"]) {
+        mkdirSync(join(mill, folder), { recursive: true });
+      }
+      writeFileSync(join(mill, "map-sheets/sheets.json"), "{}");
+      writeFileSync(join(mill, "src/server.ts"), "");
+      writeFileSync(join(mill, "package.json"), "{}");
+      git("init", "-q");
+      version("v1", "one");
+      version("v2", "two");
+    });
+
+    it("fetches the version it names, and only lists and pictures", () => {
+      settle(`file://${mill}#v1`);
+      expect(setup("staff@example.com")).toContain("Getting the props of old-mill, v1");
+      expect(env().get("SETTING_PROPS")).toBe("old-mill");
+      expect(readFileSync(fetched("props/catalog.json"), "utf8")).toBe("one");
+      expect(existsSync(fetched("map-sheets/sheets.json"))).toBe(true);
+      expect(existsSync(fetched("package.json"))).toBe(false);
+      expect(existsSync(fetched("src"))).toBe(false);
+      expect(statSync(fetched(".")).mode & 0o777).toBe(0o755);
+      expect(setup()).not.toContain("Getting the props");
+
+      change("settings.json", "#v1", "#v2");
+      setup();
+      expect(readFileSync(fetched("props/catalog.json"), "utf8")).toBe("two");
+      change("settings.json", "#v2", "#v3");
+      expect(() => setup()).toThrow(/could not get v3/u);
+      expect(readFileSync(fetched("props/catalog.json"), "utf8")).toBe("two");
+    });
+
+    it("leaves alone a folder it didn't make, and takes no links", () => {
+      settle(`file://${mill}#v1`);
+      mkdirSync(fetched("props"), { recursive: true });
+      expect(() => setup("staff@example.com")).toThrow(/there already/u);
+      rmSync(fetched("."), { recursive: true });
+      symlinkSync("/etc/hosts", join(mill, "props/taxonomy.json"));
+      version("v4", "four");
+      change("settings.json", "#v1", "#v4");
+      expect(() => setup("staff@example.com")).toThrow(/links in them/u);
+    });
+
+    it("needs none when settings.json names none", () => {
+      setup("staff@example.com");
+      expect(env().get("SETTING_PROPS")).toBe("");
+    });
   });
 
   it("asks who the first staff member is", () => {
@@ -206,7 +286,51 @@ describe("setup.sh", () => {
     mkdirSync(join(root, "assets/map-sheets"), { recursive: true });
     writeFileSync(join(root, "assets/map-sheets/sheets.json"), "{}");
     const start = () =>
-      execFileSync("bash", [join(root, "games/mytown/start.sh")], { stdio: "pipe" });
+      execFileSync("bash", [join(root, "games/mytown/start.sh")], {
+        stdio: "pipe",
+      });
     expect(start).toThrow(/AUTHENTIK_EMAIL__/u);
+    // The notice has to name a service before people can log in with it.
+    const fillIn = (...lines: string[]) => {
+      const names = lines.map((line) => line.slice(0, line.indexOf("=") + 1));
+      const others = readFileSync(join(root, ".env"), "utf8")
+        .split("\n")
+        .filter((line) => !names.some((name) => line.startsWith(name)));
+      writeFileSync(join(root, ".env"), [...others, ...lines, ""].join("\n"));
+    };
+    fillIn(
+      "AUTHENTIK_EMAIL__HOST=smtp.example.com",
+      "AUTHENTIK_EMAIL__FROM=town@example.com",
+      "DISCORD_CLIENT_ID=1",
+      "DISCORD_CLIENT_SECRET=secret",
+    );
+    expect(start).toThrow(/log in with Discord/u);
+    setup("staff@example.com");
+    expect(env().get("DISCORD_CLIENT_SECRET")).toBe("secret");
+  });
+
+  it("leaves the sign-in server out where only the host logs in", () => {
+    copyFileSync(join(repository, light), join(root, light));
+    change("settings.json", `"${address}"`, '"mytown.example"');
+    change("settings.json", '"signIn": "email"', '"signIn": "host"');
+    // Nobody signs up, so there is no privacy page to fill in.
+    appendFileSync(join(root, "games/mytown/notices/privacy.md"), "WRITE HERE\n");
+    expect(setup("ada@example.com")).toContain("HOST_PASSWORD");
+    const made = env();
+    expect(made.get("COMPOSE_FILE")).toBe([...compose, light].join(":"));
+    expect(made.get("HOST_PASSWORD")).toMatch(/^[0-9a-f]{24}$/u);
+    setup();
+    expect(env().get("HOST_PASSWORD")).toBe(made.get("HOST_PASSWORD"));
+
+    // Letting people sign up later brings it back.
+    change("settings.json", '"signIn": "host"', '"signIn": "email"');
+    writeFileSync(join(root, "games/mytown/notices/privacy.md"), "# Privacy\n");
+    setup();
+    expect(env().get("COMPOSE_FILE")).toBe(compose.join(":"));
+  });
+
+  it("says when the engine is too old for that", () => {
+    change("settings.json", '"signIn": "email"', '"signIn": "host"');
+    expect(() => setup("ada@example.com")).toThrow(/0\.1\.8/u);
   });
 });

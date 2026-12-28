@@ -30,8 +30,8 @@ You need Docker (Compose 2.24.4 or newer), git, Python 3 and `openssl`, and abou
    The first time takes ten minutes or more. It fetches the art for characters, builds the town and puts
    somebody in it to talk to. It ends with the game's address, such as http://play.mytown.localhost.
 
-6. Log in with your email address. Your password is `AUTHENTIK_BOOTSTRAP_PASSWORD` in `.env`. Make a
-   character and press Play. Staff's own pages are under Manage.
+6. Log in with your email address. Your password is `AUTHENTIK_BOOTSTRAP_PASSWORD` in `.env`, or
+   `HOST_PASSWORD` if only you log in. Make a character and press Play. Staff's own pages are under Manage.
 
 Run `start.sh` again after any change. To stop the game: `docker compose stop` in `engine/`.
 
@@ -40,33 +40,60 @@ itself alone: your game is copied into it each time.
 
 ## settings.json
 
-| Setting      | What it is                                                                          |
-| ------------ | ----------------------------------------------------------------------------------- |
-| `name`       | What the game is called.                                                            |
-| `tagline`    | The line under the name.                                                            |
-| `setting`    | May be left out. The setting it is played in, such as `old-mill` (below).           |
-| `poweredBy`  | `true`: a small "Powered by Manytowns" under your logo. `false`: nothing.           |
-| `address`    | Where it lives. Anything ending in `.localhost` works on your own computer only.    |
-| `firstTown`  | The town people arrive in: `starter-town`, or one you add in `src/towns.ts`.        |
-| `signIn`     | `email`: people sign up with an email address and a password.                       |
-| `minimumAge` | How old players must be, 18 or more. If you change it, change it in `notices/` too. |
+| Setting        | What it is                                                                                        |
+| -------------- | ------------------------------------------------------------------------------------------------- |
+| `name`         | What the game is called.                                                                          |
+| `tagline`      | The line under the name.                                                                          |
+| `setting`      | May be left out. The setting it is played in, such as `old-mill` (below).                         |
+| `settingProps` | May be left out. Where your setting's own props are (below).                                      |
+| `runBy`        | May be left out. Who runs it, as players of other worlds read it.                                 |
+| `settingHome`  | May be left out. The world that keeps the list of your setting, if manytowns.com doesn't have it. |
+| `poweredBy`    | `true`: a small "Powered by Manytowns" under your logo. `false`: nothing.                         |
+| `address`      | Where it lives. Anything ending in `.localhost` works on your own computer only.                  |
+| `firstTown`    | The town people arrive in: `starter-town`, or one you add in `src/towns.ts`.                      |
+| `signIn`       | `email`: people sign up with an email address. `host`: only you log in (below).                   |
+| `minimumAge`   | How old players must be, 18 or more. If you change it, change it in `notices/` too.               |
 
 `setting` is for a world that shares its setting with others, such as a farm that players run beside a bigger
 game. Write it exactly as the others do. Without it, yours is a world by itself. Anybody can read it, with the
 game's name, address and engine version, at `/world.json` on the `play.` address.
 
+Some settings have props of their own, such as their signs and lamps. The people who run the setting give you the
+address and the version, and you put both in `settingProps`: `"https://example.com/old-mill.git#v1"`. The props are
+then in the map maker, beside Manytowns' own. For a newer version, change what is after the `#`. When you add
+props to a world that is already running, publish them on the staff page "Props" too, so that they can be put down in
+its rooms.
+
+Your world is private until you make it public, on the staff page "Other worlds". Until then only people who know
+its address can come.
+
 After a change, run `setup.sh` and then `start.sh`. Your keys stay. `firstTown` is the exception: it is
 built once, so choose it before you start.
 
-A real address also needs `play.`, `app.`, `maps.` and `auth.` in front of it to lead to your computer, and
-something there that does HTTPS.
+### A place of your own beside a bigger game
 
-Before you let anybody else in:
+With `"signIn": "host"` only you log in, and your friends walk in with their characters from the bigger game. There
+is no sign-up and no email, it needs less than half the memory, and you can skip `privacy.md`. Set `setting` to the
+bigger game's, start your world, and say on "Other worlds" who may come in. You can make an invite link there.
+`engine/docs/running.md` has the rest, under "A lighter world".
+
+### A real address
+
+A real address also needs `play.`, `app.`, `maps.` and `auth.` in front of it to lead to your computer, and
+something there that does HTTPS. With `"signIn": "host"` there is no `auth.`.
+
+Before you let anybody sign up:
 
 1. Sign-up sends email. Fill in the `AUTHENTIK_EMAIL__` lines in `.env` with your mail provider's details.
    `engine/docs/running.md` has them for Resend, under Email, and how to send yourself one.
 2. In Authentik, at the `auth.` address, open System > Settings and set event retention to `days=30`. The
    privacy page promises that.
+3. If you like, let people log in with Discord or Google too. `engine/docs/running.md` says how, under "Log in
+   with Discord or Google". Put this in `notices/privacy.md`, with only the services you use:
+
+   > - If you log in with Discord or Google: your account number there and your email address. We never see your
+   >   password there, and we don't keep your name or picture. Discord or Google learns that you log in here, and
+   >   when.
 
 ## The look
 
