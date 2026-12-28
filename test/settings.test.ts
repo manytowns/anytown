@@ -1,0 +1,49 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { loadSettings, readSettings } from "../src/settings.ts";
+
+const settings = loadSettings();
+const notice = (name: string) =>
+  readFileSync(new URL(`../notices/${name}.md`, import.meta.url), "utf8");
+
+describe("the game's settings", () => {
+  it("says everything that is wrong at once", () => {
+    const wrong = {
+      ...settings,
+      address: "https://Mytown.example",
+      firstTown: "atlantis",
+      rules: 1,
+    };
+    expect(() => readSettings(wrong)).toThrow(/"address".*"firstTown".*"rules" is not a setting/u);
+    expect(() => readSettings([])).toThrow("settings.json");
+    expect(() => readSettings({})).toThrow(/"name".*"minimumAge"/u);
+  });
+
+  it("can name a setting, written the one way others write it", () => {
+    expect(settings.setting).toBeUndefined();
+    expect(readSettings({ ...settings, setting: "old-mill" }).setting).toBe("old-mill");
+    for (const setting of ["", "Old Mill", "old--mill", "a".repeat(41), 7]) {
+      expect(() => readSettings({ ...settings, setting })).toThrow("setting");
+    }
+  });
+
+  it("lets nobody under 18 in, and takes no way in but email", () => {
+    expect(() => readSettings({ ...settings, minimumAge: 13 })).toThrow("minimumAge");
+    expect(() => readSettings({ ...settings, signIn: "anybody" })).toThrow("signIn");
+  });
+});
+
+describe("the game's notices", () => {
+  it("are plain enough to be shown as pages: headings, paragraphs, lists and links", () => {
+    for (const page of [notice("privacy"), notice("conduct")]) {
+      expect(page).toMatch(/^# \S/u);
+      expect(page).not.toMatch(/[<>|`]|^\s*\d+\.|!\[|\*\*/mu);
+    }
+  });
+
+  it("give the age the settings give", () => {
+    for (const page of [notice("privacy"), notice("conduct")]) {
+      expect(page).toContain(`${settings.minimumAge} or older`);
+    }
+  });
+});

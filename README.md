@@ -1,0 +1,108 @@
+# Anytown
+
+A small game made with Manytowns: one town, somebody to talk to, no setting and no rules. Copy it to start
+a game of your own.
+
+You need Docker (Compose 2.24.4 or newer), git, Python 3 and `openssl`, and about 10 GB of disk.
+
+## Make your own
+
+1. Copy this folder and give it your game's name, in small letters, such as `mytown`.
+2. Fill in `settings.json` (below).
+3. Read the two pages in `notices/` and make them yours. Fill in the lines in `privacy.md` that say
+   WRITE HERE.
+4. Fetch the engine and make the keys. The email address is yours: it makes you the first member of staff.
+
+   ```bash
+   ./setup.sh you@example.com
+   ```
+
+   The engine goes in `engine/`. The keys go in `.env`: never share that file, and keep a copy of it.
+
+5. Start it:
+
+   ```bash
+   ./start.sh
+   ```
+
+   The first time takes ten minutes or more. It fetches the art for characters, builds the town and puts
+   somebody in it to talk to. It ends with the game's address, such as http://play.mytown.localhost.
+
+6. Log in with your email address. Your password is `AUTHENTIK_BOOTSTRAP_PASSWORD` in `.env`. Make a
+   character and press Play. Staff's own pages are under Manage.
+
+Run `start.sh` again after any change. To stop the game: `docker compose stop` in `engine/`.
+
+For a newer engine, change the version in `engine.sh`, then run `setup.sh` and `start.sh`. Leave `engine/`
+itself alone: your game is copied into it each time.
+
+## settings.json
+
+| Setting      | What it is                                                                          |
+| ------------ | ----------------------------------------------------------------------------------- |
+| `name`       | What the game is called.                                                            |
+| `tagline`    | The line under the name.                                                            |
+| `setting`    | May be left out. The setting it is played in, such as `old-mill` (below).           |
+| `poweredBy`  | `true`: a small "Powered by Manytowns" under your logo. `false`: nothing.           |
+| `address`    | Where it lives. Anything ending in `.localhost` works on your own computer only.    |
+| `firstTown`  | The town people arrive in: `starter-town`, or one you add in `src/towns.ts`.        |
+| `signIn`     | `email`: people sign up with an email address and a password.                       |
+| `minimumAge` | How old players must be, 18 or more. If you change it, change it in `notices/` too. |
+
+`setting` is for a world that shares its setting with others, such as a farm that players run beside a bigger
+game. Write it exactly as the others do. Without it, yours is a world by itself. Anybody can read it, with the
+game's name, address and engine version, at `/world.json` on the `play.` address.
+
+After a change, run `setup.sh` and then `start.sh`. Your keys stay. `firstTown` is the exception: it is
+built once, so choose it before you start.
+
+A real address also needs `play.`, `app.`, `maps.` and `auth.` in front of it to lead to your computer, and
+something there that does HTTPS.
+
+Before you let anybody else in:
+
+1. Sign-up sends email. Fill in the `AUTHENTIK_EMAIL__` lines in `.env` with your mail provider's details.
+   `engine/docs/running.md` has them for Resend, under Email, and how to send yourself one.
+2. In Authentik, at the `auth.` address, open System > Settings and set event retention to `days=30`. The
+   privacy page promises that.
+
+## The look
+
+It looks like Manytowns, with its own logo in `theme/logo.webp`, which every page where people log in
+shows. Put yours in its place, about 1100 by 500 pixels. Add a `theme/icon.png` of your own, 64 by 64, for
+the browser tab. Colors, fonts and other pictures go in `theme/` too; `engine/packages/theme/README.md`
+lists them all.
+
+## The town
+
+Robin stands by the fire. Change what they say on the NPCs page, or change `GREETER` in `src/towns.ts`
+before the first start. Staff draw more maps on the Maps page.
+
+The starter town has a campfire, a notice board, an inn, a Post Office, a shop and three houses, two of
+them for players to claim. Its roads run to the edges, where you can join another map.
+
+## The rules
+
+`src/game.ts` holds your game's answers to what the engine asks. It starts almost empty, which is a town
+for plain roleplay. `engine/packages/api/src/game/game.ts` lists every question.
+
+Your game can also have these, and the scripts find them:
+
+| In your game's folder | What it is                                                                              |
+| --------------------- | --------------------------------------------------------------------------------------- |
+| `compose.yml`         | Containers, settings and addresses of its own: `engine/docs/running.md`.                |
+| `blueprints/`         | Sign-in settings of its own. `compose.yml` has to put the folder in Authentik.          |
+| `migrations/`         | Tables of its own, with a `database` script in `package.json`: `engine/docs/a-game.md`. |
+| `props/`              | Things of its own to put on maps: `engine/docs/art.md`.                                 |
+
+To check your code you also need Node 24 and pnpm. After `setup.sh`, in `engine/`: `pnpm install`, then
+`pnpm --filter ./games/mytown test`.
+
+## License
+
+Copy and change what is here for any game, under the [MIT license](LICENSE). Two things are not part of that:
+
+- **The logo.** `theme/logo.webp` belongs to Manytowns and is under no license. Put your own in its place
+  before you open your game.
+- **The engine.** It is fetched into `engine/` and has terms of its own, in `engine/LICENSE`. The art comes
+  with it: `engine/ART-CREDITS.md` names the artists, whose credit your game has to keep.

@@ -1,0 +1,26 @@
+{
+  "name": "@manytowns/blank",
+  "version": "0.0.1",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "The blank game: a small game with no setting and no rules, to copy and make your own.",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "first-start": "tsx src/first-start.ts",
+    "lint": "tsc --noEmit",
+    "start": "tsx src/server.ts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@manytowns/api": "workspace:*",
+    "@manytowns/db": "workspace:*",
+    "@manytowns/wa-maps": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

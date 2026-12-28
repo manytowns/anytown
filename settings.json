@@ -1,0 +1,9 @@
+{
+  "name": "Anytown",
+  "tagline": "A small town to start from",
+  "poweredBy": true,
+  "address": "anytown.localhost",
+  "firstTown": "starter-town",
+  "signIn": "email",
+  "minimumAge": 18
+}
