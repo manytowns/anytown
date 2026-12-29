@@ -2,3 +2,9 @@
 .env
 .env.new
 node_modules/
+# Most art people buy may not be passed on. The .sheet.json files only say where things are on it.
+/dropped-art/**
+!/dropped-art/**/
+!/dropped-art/**/*.sheet.json
+!/dropped-art/**/about.json
+!/dropped-art/README.md
