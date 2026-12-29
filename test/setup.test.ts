@@ -267,6 +267,44 @@ describe("setup.sh", () => {
     });
   });
 
+  it("makes props of the pictures in dropped-art, and none without pictures", () => {
+    const folder = join(root, "games/mytown/dropped-art");
+    const bin = join(root, "bin");
+    mkdirSync(bin);
+    writeFileSync(
+      join(bin, "docker"),
+      '#!/bin/sh\necho "docker $* [$DROPPED_ART]"\n[ ! -e "$DROPPED_ART/bad.png" ]\n',
+      { mode: 0o755 },
+    );
+    const make = () =>
+      execFileSync(
+        "bash",
+        [
+          "-euc",
+          'fail() { echo "$*" >&2; exit 1; }; source "$1"; make_dropped_art',
+          "-",
+          join(root, "games/mytown/engine.sh"),
+        ],
+        {
+          encoding: "utf8",
+          stdio: "pipe",
+          env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+        },
+      );
+    expect(make()).toBe("");
+    mkdirSync(join(folder, "Shelves"), { recursive: true });
+    writeFileSync(join(folder, "README.md"), "");
+    expect(make()).toBe("");
+    writeFileSync(join(folder, "Shelves/a.PNG"), "");
+    expect(make()).toMatch(/run --rm --user \d+:\d+ dropped-art \[.+\/mytown\/dropped-art\]/u);
+    writeFileSync(join(folder, "bad.png"), "");
+    expect(make).toThrow(/could not be used/u);
+    // Taken out again: what was made of them has to go too.
+    rmSync(folder, { recursive: true });
+    mkdirSync(join(root, "games/dropped-art/props"), { recursive: true });
+    expect(make()).toContain("run --rm");
+  });
+
   it("asks who the first staff member is", () => {
     expect(() => setup()).toThrow(/first staff member/u);
     expect(() => setup("not an address")).toThrow(/first staff member/u);

@@ -128,6 +128,13 @@ before the first start. Staff draw more maps on the Maps page.
 The starter town has a campfire, a notice board, an inn, a Post Office, a shop and three houses, two of
 them for players to claim. Its roads run to the edges, where you can join another map.
 
+### Art of your own
+
+Put art packs you bought or downloaded in `dropped-art/` and run `start.sh`. What is on them is then in the map maker,
+with a shelf for each folder, and ground tiles join up at their edges by themselves. `dropped-art/README.md` has
+the rest. When you add some to a world that is already running, publish them on the staff page "Props" too, so that
+they can be put down in its rooms.
+
 ## The rules
 
 `src/game.ts` holds your game's answers to what the engine asks. It starts almost empty, which is a town
@@ -141,6 +148,7 @@ Your game can also have these, and the scripts find them:
 | `blueprints/`         | Sign-in settings of its own. `compose.yml` has to put the folder in Authentik.          |
 | `migrations/`         | Tables of its own, with a `database` script in `package.json`: `engine/docs/a-game.md`. |
 | `props/`              | Things of its own to put on maps: `engine/docs/art.md`.                                 |
+| `dropped-art/`        | Art packs to make props and ground of (above).                                          |
 
 To check your code you also need Node 24 and pnpm. After `setup.sh`, in `engine/`: `pnpm install`, then
 `pnpm --filter ./games/mytown test`.

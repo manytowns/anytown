@@ -39,6 +39,7 @@ collection=runtime-data/world/lpc-collection.json
 [[ -f "$collection" ]] || printf '{ "collectionName": "", "textures": [] }\n' >"$collection"
 chmod 644 "$collection"
 
+make_dropped_art
 docker compose build
 docker compose up --detach --wait platform-db
 database="postgres://platform:$(value PLATFORM_DB_PASSWORD)@platform-db:5432/platform"

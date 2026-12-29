@@ -38,7 +38,7 @@ get_engine() (
   # running game goes on reading its notices from there.
   mkdir -p "$engine/games/$game"
   find "$engine/games/$game" -name node_modules -prune -o ! -type d -exec rm -f {} +
-  tar -C "$here" --exclude=./engine --exclude=./.git --exclude=./.env --exclude=node_modules -cf - . |
+  tar -C "$here" --exclude=./engine --exclude=./dropped-art --exclude=./.git --exclude=./.env --exclude=node_modules -cf - . |
     tar -C "$engine/games/$game" -xf -
 )
 
@@ -74,3 +74,15 @@ get_setting_props() (
   rm -rf "$folder"
   mv "$got/new" "$folder"
 )
+
+# Makes props and ground of the pictures in dropped-art.
+make_dropped_art() {
+  local from="$here/dropped-art" made="$engine/games/dropped-art"
+  [[ -d "$made/props" || -n "$(find "$from" \( -iname '*.png' -o -iname '*.zip' \) -print -quit 2>/dev/null)" ]] || return 0
+  printf 'Looking at the pictures in dropped-art. New ones can take a minute.\n'
+  mkdir -p "$from" "$made"
+  docker compose build --quiet dropped-art
+  # As you, so that you can change the files it writes beside the pictures.
+  DROPPED_ART="$from" docker compose run --rm --user "$(id -u):$(id -g)" dropped-art ||
+    fail "the pictures in dropped-art could not be used: see above"
+}

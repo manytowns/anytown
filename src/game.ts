@@ -8,11 +8,11 @@ import { loadSettings } from "./settings.ts";
 const settings = loadSettings();
 const { name, tagline, setting, settingProps, runBy, settingHome, firstTown } = settings;
 
-/** The props of the setting, and under `props` in this folder any of the game's own. */
-const props =
-  setting && settingProps
-    ? readGameProps(basename(fileURLToPath(new URL("..", import.meta.url))), setting)
-    : undefined;
+/** The setting's props, what start.sh made of dropped-art, and under `props` here any of the game's own. */
+const props = readGameProps(basename(fileURLToPath(new URL("..", import.meta.url))), {
+  setting: settingProps ? setting : undefined,
+  droppedArt: true,
+});
 
 /**
  * This game's answers to what the engine asks. Each one it leaves out has a default that is good
@@ -21,7 +21,7 @@ const props =
 export const game: Game = {
   name: "blank",
   site: { name, tagline, setting, worldLists: { runBy, settingHome } },
-  ...(props ? { props } : {}),
+  props,
   open: () => ({
     places: { town: builtMapPath(firstTown) },
     ...(settings.tryWithoutAccount ? { visitors: {} } : {}),
