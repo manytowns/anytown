@@ -35,8 +35,11 @@ You need Docker (Compose 2.24.4 or newer), git, Python 3 and `openssl`, and abou
 
 Run `start.sh` again after any change. To stop the game: `docker compose stop` in `engine/`.
 
-For a newer engine, change the version in `engine.sh`, then run `setup.sh` and `start.sh`. Leave `engine/`
-itself alone: your game is copied into it each time.
+Your game stays on the engine version in `engine.sh` until you change it. It starts with the newest
+[stable one](https://github.com/manytowns/manytowns/releases/latest), which has run in a real game for a
+week. For what is new, take this week's from [all versions](https://github.com/manytowns/manytowns/releases).
+To update: make a backup, read "To update" in the changelog, change the version in `engine.sh`, then run
+`setup.sh` and `start.sh`. Leave `engine/` itself alone: your game is copied into it each time.
 
 ## settings.json
 
