@@ -38,8 +38,20 @@ Run `start.sh` again after any change. To stop the game: `docker compose stop` i
 Your game stays on the engine version in `engine.sh` until you change it. It starts with the newest
 [stable one](https://github.com/manytowns/manytowns/releases/latest), which has run in a real game for a
 week. For what is new, take this week's from [all versions](https://github.com/manytowns/manytowns/releases).
-To update: make a backup, read "To update" in the changelog, change the version in `engine.sh`, then run
+To update: make a backup (below), read "To update" in the changelog, change the version in `engine.sh`, then run
 `setup.sh` and `start.sh`. Leave `engine/` itself alone: your game is copied into it each time.
+
+## Backups
+
+```bash
+./backup.sh                                              # makes one file in ~/town-backups
+./restore.sh ~/town-backups/mytown-2027-01-02-040000.tar # puts the game back as it was then
+```
+
+A backup has the accounts, characters, maps, pictures and keys. Keep it as safe as `.env`, and keep a copy on another
+computer. People can play while it is made. `restore.sh` asks first, and keeps a copy of the game as it is now.
+`engine/docs/running.md` has the rest, under "Looking after it": one every night, another computer, and going back to
+an older version.
 
 ## settings.json
 

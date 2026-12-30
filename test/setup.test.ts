@@ -30,7 +30,7 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "game-setup-"));
   for (const file of compose) copyFileSync(join(repository, file), join(root, file));
   mkdirSync(join(root, "games/mytown"), { recursive: true });
-  for (const part of ["setup.sh", "start.sh", "engine.sh", "settings.json", "notices"]) {
+  for (const part of ["setup.sh", "start.sh", "backup.sh", "restore.sh", "engine.sh", "settings.json", "notices"]) {
     cpSync(join(game, part), join(root, "games/mytown", part), {
       recursive: true,
     });
@@ -327,6 +327,21 @@ describe("setup.sh", () => {
     writeFileSync(join(root, "games/mytown/notices/privacy.md"), "# Privacy\n");
     setup();
     expect(env().get("COMPOSE_FILE")).toBe(compose.join(":"));
+  });
+
+  it("backs up and restores with the engine's own scripts", () => {
+    const run = (script: string, ...words: string[]) =>
+      execFileSync("bash", [join(root, "games/mytown", script), ...words], {
+        encoding: "utf8",
+        stdio: "pipe",
+      });
+    for (const script of ["backup.sh", "restore.sh"]) {
+      expect(() => run(script)).toThrow(/needs engine 0\.2\.0/u);
+      mkdirSync(join(root, "scripts"), { recursive: true });
+      writeFileSync(join(root, "scripts", script), '#!/bin/sh\necho "$@"\n', { mode: 0o755 });
+    }
+    expect(run("backup.sh", "--keep-days", "7")).toBe("--keep-days 7\n");
+    expect(run("restore.sh", "one.tar")).toBe(`--then ${root}/games/mytown/start.sh one.tar\n`);
   });
 
   it("says when the engine is too old for that", () => {
