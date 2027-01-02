@@ -3,6 +3,7 @@ import { readGameProps } from "@manytowns/wa-maps/src/read-game-props.ts";
 import { builtMapPath } from "@manytowns/wa-maps/src/plan/built-paths.ts";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
+import { maps } from "./maps/templates.ts";
 import { loadSettings } from "./settings.ts";
 
 const settings = loadSettings();
@@ -24,6 +25,7 @@ export const game: Game = {
   ...(props ? { props } : {}),
   open: () => ({
     places: { town: builtMapPath(firstTown) },
+    maps,
     ...(settings.tryWithoutAccount ? { visitors: {} } : {}),
   }),
 };
