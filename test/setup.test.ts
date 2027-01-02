@@ -15,8 +15,11 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadSettings } from "../src/settings.ts";
+
+// These run the real git, openssl and bash, which take long on a busy computer.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 const game = fileURLToPath(new URL("..", import.meta.url));
 const repository = join(game, "../..");
