@@ -30,7 +30,15 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "game-setup-"));
   for (const file of compose) copyFileSync(join(repository, file), join(root, file));
   mkdirSync(join(root, "games/mytown"), { recursive: true });
-  for (const part of ["setup.sh", "start.sh", "backup.sh", "restore.sh", "engine.sh", "settings.json", "notices"]) {
+  for (const part of [
+    "setup.sh",
+    "start.sh",
+    "backup.sh",
+    "restore.sh",
+    "engine.sh",
+    "settings.json",
+    "notices",
+  ]) {
     cpSync(join(game, part), join(root, "games/mytown", part), {
       recursive: true,
     });
@@ -389,6 +397,34 @@ describe("setup.sh", () => {
     expect(readFileSync(join(alone, ".env"), "utf8")).toBe(keys);
   });
 
+  it("stops before an engine without the town that an older copy still takes from it", () => {
+    const git = (...words: string[]) =>
+      execFileSync("git", ["-C", root, "-c", "user.name=a", "-c", "user.email=a@b.c", ...words]);
+    const alone = join(root, "alone/mytown");
+    cpSync(join(root, "games/mytown"), alone, { recursive: true });
+    git("init", "-q");
+    git("add", ...compose);
+    git("commit", "-qm", "engine");
+    const script = join(alone, "engine.sh");
+    writeFileSync(
+      script,
+      readFileSync(script, "utf8")
+        .replace(/^ENGINE_FROM=.*$/mu, `ENGINE_FROM=file://${root}`)
+        .replace(/^ENGINE_VERSION=.*$/mu, "ENGINE_VERSION=v1"),
+    );
+    git("tag", "v1");
+    const run = () =>
+      execFileSync("bash", [join(alone, "setup.sh"), "staff@example.com"], { stdio: "pipe" });
+    mkdirSync(join(alone, "src"), { recursive: true });
+    const towns = join(alone, "src/towns.ts");
+    writeFileSync(towns, 'import "@manytowns/api/src/map-templates/starter-town.ts";\n');
+    expect(run).toThrow(/no starter town\. Copy src\/maps/u);
+    expect(existsSync(join(alone, "engine/games/mytown"))).toBe(false);
+    copyFileSync(join(game, "src/towns.ts"), towns);
+    cpSync(join(game, "src/maps"), join(alone, "src/maps"), { recursive: true });
+    expect(run).not.toThrow();
+  });
+
   describe("start.sh, before an update", () => {
     /** Runs it with a `docker` and an engine's backup.sh that only write down what they were asked. */
     const start = (...words: string[]) => {
@@ -450,9 +486,13 @@ describe("setup.sh", () => {
       execFileSync("git", ["init", "-q", root]);
       execFileSync(
         "git",
-        ["-C", root, "-c", "user.name=a", "-c", "user.email=a@b.c"].concat(
-          ["commit", "-q", "--allow-empty", "-m", "one"],
-        ),
+        ["-C", root, "-c", "user.name=a", "-c", "user.email=a@b.c"].concat([
+          "commit",
+          "-q",
+          "--allow-empty",
+          "-m",
+          "one",
+        ]),
       );
       program("bin/docker", 'echo "docker $*" >>"$ASKED"; [ "$1" != volume ]');
       const { failed, asked } = start();

@@ -48,6 +48,12 @@ get_engine() (
     git -C "$engine" checkout -q --detach "$ENGINE_VERSION" ||
       fail "could not put $ENGINE_VERSION in $engine: was something changed in there?"
   fi
+  # Up to engine 0.4 the starter town was the engine's. A game copied from Anytown before then asks for it
+  # there, and would stop only after its saved game had changed.
+  if [[ ! -e "$engine/packages/api/src/map-templates/starter-town.ts" ]] &&
+    grep -rqsE '@manytowns/api/src/map-templates/starter-(town|street)' "$here/src"; then
+    fail "this engine has no starter town. Copy src/maps/, src/towns.ts and src/game.ts from Anytown first: README.md, under \"From an earlier Anytown\""
+  fi
   ln -sfn ../.env "$engine/.env"
   # A copy, because Docker sees only what is in the engine's folder. The folders themselves stay: a
   # running game goes on reading its notices from there.
