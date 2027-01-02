@@ -3,7 +3,8 @@
 A small game made with Manytowns: one town, somebody to talk to, no setting and no rules. Copy it to start
 a game of your own.
 
-You need Docker (Compose 2.24.4 or newer), git, Python 3 and `openssl`, and about 10 GB of disk.
+You need Docker (Compose 2.24.4 or newer), Bash 4 or newer, git, Python 3, `openssl` and about 10 GB of disk.
+The engine's backup scripts also use GNU tools including `sha256sum` and `realpath`.
 
 ## Make your own
 
@@ -20,6 +21,8 @@ You need Docker (Compose 2.24.4 or newer), git, Python 3 and `openssl`, and abou
    ```
 
    The engine goes in `engine/`. The keys go in `.env`: never share that file, and keep a copy of it.
+   The avatar service can read the game folder inside the engine. Setup leaves `.env` and `.env.new` out
+   of that copy. Keep private source art, key copies and backups outside the game folder, even if Git ignores them.
 
 5. Start it:
 
@@ -72,12 +75,17 @@ A game you copied from Anytown earlier doesn't get changes by itself. It also ta
 which no longer has one.
 
 1. Save or commit your game's own folder. The backup leaves it out.
-2. Copy these from here: `engine.sh`, `start.sh`, `backup.sh`, `restore.sh`, `src/maps/`, `src/towns.ts` and
-   `src/game.ts`. If you changed one of the last two, keep yours and change only this:
-   - in `src/towns.ts`, take the starter town from `"./maps/starter-town.ts"`;
-   - in `src/game.ts`, add `import { maps } from "./maps/templates.ts";`, and `maps,` to what `open` returns.
+2. Copy `engine.sh`, `start.sh`, `backup.sh`, `restore.sh`, `src/maps/`, `src/towns.ts`, `src/game.ts`
+   and `src/settings.ts`. Keep your own `settings.json`, notices, theme and other custom files.
+   If you changed the source files, merge the following changes into your copies.
+   - In `src/towns.ts`, import the starter town from `"./maps/starter-town.ts"`.
+   - In `src/game.ts`, add `import { maps } from "./maps/templates.ts";` and include `maps` in what `open` returns.
+   - The new `src/game.ts` reads `coordinator` even if you leave it out of `settings.json`. In `src/settings.ts`,
+     add `coordinator?: string;` to `Settings` and copy the `isOrigin` helper and the `coordinator` entry in `CHECKS`.
+     If you kept your own `src/game.ts`, read `coordinator` from `settings` and add `directory: coordinator` to
+     `worldLists`. You can skip both coordinator changes together if you keep both files and omit the setting.
 3. Run `./setup.sh`. It gets the new engine and keeps your keys. The game goes on running on the old one.
-4. Run `./start.sh`. It makes a backup before it changes anything: look for "Saved".
+4. Run `./start.sh`. Look for "Saved" before the build and database migrations begin.
 5. Look whether you can log in, and whether your maps, characters and NPCs are there.
 6. Open each map on the Maps page and press "Build it again". Older maps work without it, but miss some of what is new.
 

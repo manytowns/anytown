@@ -46,13 +46,13 @@ chmod 644 "$collection"
 # the commit that the saved game last started on, it gets a backup whatever the number says.
 started=runtime-data/started-engine
 commit="$([[ ! -e .git ]] || git rev-parse HEAD)"
-how=(--before-update)
+how=--before-update
 if [[ -n "$commit" && "$(cat "$started" 2>/dev/null)" != "$commit" ]] &&
   docker volume inspect "$(value COMPOSE_PROJECT_NAME)_platform-db-data" >/dev/null 2>&1; then
-  how=()
+  how=""
 fi
 if [[ $# == 0 && -f scripts/backup.sh ]]; then
-  scripts/backup.sh "${how[@]}" ||
+  scripts/backup.sh ${how:+"$how"} ||
     fail "no backup could be made (above), so nothing is updated. To go on without one: ./start.sh --no-backup"
 fi
 docker compose build

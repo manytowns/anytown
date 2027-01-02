@@ -199,7 +199,11 @@ describe("setup.sh", () => {
     const folder = statSync(join(inside, "notices")).ino;
     // Again, with what changed in the game and the same keys.
     rmSync(join(alone, "notices/privacy.md"));
+    // A temporary key file from an interrupted setup must stay out of the avatar service's mount.
+    writeFileSync(join(alone, ".env.new"), "incomplete");
     run();
+    expect(existsSync(join(inside, ".env"))).toBe(false);
+    expect(existsSync(join(inside, ".env.new"))).toBe(false);
     expect(existsSync(join(inside, "notices/privacy.md"))).toBe(false);
     // A running game has this very folder open.
     expect(statSync(join(inside, "notices")).ino).toBe(folder);
@@ -423,7 +427,7 @@ describe("setup.sh", () => {
     mkdirSync(join(alone, "src"), { recursive: true });
     const towns = join(alone, "src/towns.ts");
     writeFileSync(towns, 'import "@manytowns/api/src/map-templates/starter-town.ts";\n');
-    expect(run).toThrow(/no starter town\. Copy src\/maps/u);
+    expect(run).toThrow(/no starter town\. Copy src\/maps\/.*src\/settings\.ts/u);
     expect(existsSync(join(alone, "engine/games/mytown"))).toBe(false);
     copyFileSync(join(game, "src/towns.ts"), towns);
     cpSync(join(game, "src/maps"), join(alone, "src/maps"), { recursive: true });

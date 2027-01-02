@@ -2,7 +2,7 @@
 # letters and numbers. To move to a newer one, change it and run setup.sh and start.sh. An address you
 # log in to with a key works too, such as git@github.com:you/engine.git.
 ENGINE_FROM=https://github.com/manytowns/manytowns.git
-ENGINE_VERSION=6d8d03d49391f87fa04f512d8e9545a7e7cade3d
+ENGINE_VERSION=0a1a5be8f567d0cfe1f1e0b2fef926752cb59f51
 
 # The rest is for setup.sh and start.sh, which read this file. They find the game in $here, its keys
 # in $keys and the engine in $engine, where Docker has to run.
@@ -52,14 +52,16 @@ get_engine() (
   # there, and would stop only after its saved game had changed.
   if [[ ! -e "$engine/packages/api/src/map-templates/starter-town.ts" ]] &&
     grep -rqsE '@manytowns/api/src/map-templates/starter-(town|street)' "$here/src"; then
-    fail "this engine has no starter town. Copy src/maps/, src/towns.ts and src/game.ts from Anytown first: README.md, under \"From an earlier Anytown\""
+    fail "this engine has no starter town. Copy src/maps/, src/towns.ts, src/game.ts and src/settings.ts from Anytown first. See README.md under \"From an earlier Anytown\"."
   fi
   ln -sfn ../.env "$engine/.env"
   # A copy, because Docker sees only what is in the engine's folder. The folders themselves stay: a
   # running game goes on reading its notices from there.
   mkdir -p "$engine/games/$game"
   find "$engine/games/$game" -name node_modules -prune -o ! -type d -exec rm -f {} +
-  tar -C "$here" --exclude=./engine --exclude=./.git --exclude=./.env --exclude=node_modules -cf - . |
+  # setup.sh can leave .env.new behind if interrupted. Neither key file belongs in the avatar mount.
+  tar -C "$here" --exclude=./engine --exclude=./.git --exclude=./.env --exclude=./.env.new \
+    --exclude=node_modules -cf - . |
     tar -C "$engine/games/$game" -xf -
 )
 
