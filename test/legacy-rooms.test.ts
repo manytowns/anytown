@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import type { BuildingRecord } from "@manytowns/wa-maps/packs/building-bands.ts";
+import { lintTmj, reachabilityErrors, validateWam } from "@manytowns/wa-maps/src/validate.ts";
+import type { TmjMap } from "@manytowns/wa-maps/src/tmj.ts";
+import type { WamFile } from "@manytowns/wa-maps/src/wam.ts";
+import { buildHub } from "../src/maps/legacy/hub.ts";
 import { legacyRooms } from "../src/maps/legacy/rooms.ts";
 
 const given = {
@@ -44,9 +48,32 @@ describe("the rooms the engine's map build used to make", () => {
     expect(digest(room)).toBe("e93cd5621c979c2e");
   });
 
-  // Two of its buildings overlap, which the engine refuses. That was so at ca2001cc already, where the
-  // settlement came from. When it is redrawn, this should say what it makes.
-  it("can't make the settlement, as the engine couldn't either", () => {
-    expect(() => legacyRooms({ ...given, legacy: true })).toThrow(/placement conflict/u);
+  // Three things in it stand in something else, which the engine refuses. That was so at ca2001cc
+  // already, where the settlement came from.
+  it("still can't make the settlement as it was, as the engine couldn't either", () => {
+    const { viewerUrl, entityCollections } = given;
+    const from = { viewerUrl, entityCollections, lobbyUrl: "../lobby/module-lobby.wam" };
+    expect(() => buildHub(from)).toThrow(/placement conflict/u);
+  });
+
+  it("makes the settlement with those three things moved clear", () => {
+    const rooms = legacyRooms({ ...given, legacy: true });
+    expect(rooms.map(({ path, ...room }) => [path, digest(room)])).toEqual([
+      ["sandbox/build-sandbox", "777b4d1bf1413225"],
+      ["hub/settlement", "78d6454c256e294a"],
+      ["demo/outpost", "e93cd5621c979c2e"],
+    ]);
+  });
+
+  it("makes older rooms that pass the engine's checks and can be walked through", () => {
+    for (const { path, tmj, wam } of legacyRooms({ ...given, legacy: true })) {
+      const map = tmj as TmjMap;
+      const errors = [
+        ...lintTmj(map),
+        ...validateWam(wam),
+        ...reachabilityErrors(map, wam as WamFile),
+      ];
+      expect(errors, path).toEqual([]);
+    }
   });
 });

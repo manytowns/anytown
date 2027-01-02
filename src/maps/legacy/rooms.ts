@@ -11,7 +11,8 @@ const SANDBOX = "sandbox/build-sandbox";
 /**
  * Rooms the engine's map build made before they moved here, at the addresses they always had. Anytown
  * uses none of them. They are for a game with a map build of its own (GameMaps in the engine) whose
- * saved world still has them: give `rooms` there what this returns.
+ * saved world still has them: give `rooms` there what this returns. The settlement has three things
+ * moved, or the engine would refuse it (`withoutOverlap` in hub.ts). A world's saved rooms stay as they are.
  */
 export function legacyRooms(from: {
   entityCollections: readonly WamEntityCollection[];
@@ -32,7 +33,10 @@ export function legacyRooms(from: {
   if (!legacy) return [{ path: SANDBOX, ...sandbox }];
   return [
     { path: SANDBOX, ...sandbox },
-    { path: "hub/settlement", ...buildHub({ viewerUrl, lobbyUrl: LOBBY, entityCollections }) },
+    {
+      path: "hub/settlement",
+      ...buildHub({ viewerUrl, lobbyUrl: LOBBY, entityCollections, withoutOverlap: true }),
+    },
     {
       path: "demo/outpost",
       ...buildOutpost({ hubUrl: "../hub/settlement.wam", entityCollections }),

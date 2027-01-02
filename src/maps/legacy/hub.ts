@@ -47,6 +47,12 @@ export function buildHub(options: {
   viewerUrl: string;
   lobbyUrl: string;
   entityCollections: readonly WamEntityCollection[];
+  /**
+   * Anytown's own addition. Three things in the original stand in something else, so the engine
+   * refuses it. This moves them clear: the brown brick building off the character kiosk, a barrel
+   * off the west fence, and the limo off the adobe house.
+   */
+  withoutOverlap?: boolean;
 }): {
   tmj: TmjMap;
   wam: WamFile;
@@ -169,7 +175,7 @@ export function buildHub(options: {
     roofColor: LPCR_ROOF["Brown Flat Roof"]!,
     door: { prefab: PROPS.DOOR_RUSTIC_BROWN!, col: 2 },
   });
-  room.stampWangBuilding(LPCR_BUILDING_KIT, 27, 10, 4, {
+  room.stampWangBuilding(LPCR_BUILDING_KIT, options.withoutOverlap ? 26 : 27, 10, 4, {
     facadeRows: 3,
     roofRows: 3,
     wallColor: LPCR_WALL["Brown Brick w/Shadow"]!,
@@ -212,7 +218,7 @@ export function buildHub(options: {
     rect: { x: stage.x - 1, y: stage.y - 1, w: stage.w + 3, h: stage.h + 2 },
   });
   room.stampPrefab(LPCU_PROP_PREFABS.CAMPFIRE_LIT!, 3, 13);
-  room.stampPrefab(PROPS.BARREL_DARKOAK_A!, 1, 17);
+  room.stampPrefab(PROPS.BARREL_DARKOAK_A!, options.withoutOverlap ? 2 : 1, 17);
   room.stampPrefab(PROPS.CRATE_DARKOAK_H!, 5, 17);
 
   // ── Plaza landmark: the pale dead tree, ringed by kegs (3+1 grammar) ──
@@ -243,7 +249,7 @@ export function buildHub(options: {
 
   // ── Perimeter wreckage: the prop-catalog cars against the wire ──
   room.stampPrefab(PROPS.CAR_SEDAN_MAROON_SIDE_W!, 2, 7);
-  room.stampPrefab(PROPS.CAR_LIMO_SIDE_E!, 2, 22); // the limo wreck, SW corner
+  room.stampPrefab(PROPS.CAR_LIMO_SIDE_E!, 2, options.withoutOverlap ? 25 : 22); // the limo wreck, SW corner
   room.stampPrefab(PROPS.CAR_HATCH_RED_SIDE_E!, 28, 20);
   room.stampPrefab(PROPS.SACK_OAK_Q!, 35, 6); // bale dump behind the basin
   room.stampPrefab(PROPS.BARREL_STACK_HOOPED!, 2, 10);
