@@ -206,6 +206,7 @@ All of it is in this folder, not in the engine:
 | `src/maps/starter-street.ts` | A street with three houses, to begin a new map with.                                  |
 | `src/maps/templates.ts`      | What staff can begin a new map with on the Maps page. "Empty ground" is always there. |
 | `src/towns.ts`               | Which towns a new game can open with, and the greeter.                                |
+| `src/maps/legacy/`           | Older rooms the engine once made. Anytown uses none of them: `rooms.ts` says more.    |
 
 Changing these files doesn't change a town that is built already. Staff do that on the Maps page. Keep the name
 `starter-town` in a game that runs: it is part of the town's address.
@@ -233,7 +234,8 @@ Copy and change what is here for any game, under the [MIT license](LICENSE). Thr
 
 - **The logo.** `theme/logo.webp` belongs to Manytowns and is under no license. Put your own in its place
   before you open your game.
-- **The starter town and street.** `src/maps/starter-town.ts` and `src/maps/starter-street.ts` came from the engine and
-  keep its terms, which each file names at its top.
+- **The starter town, the street and the older rooms.** `src/maps/starter-town.ts`, `src/maps/starter-street.ts` and the
+  sandbox, hub and outpost in `src/maps/legacy/` came from the engine and keep its terms, which each file names at its
+  top.
 - **The engine.** It is fetched into `engine/` and has terms of its own, in `engine/LICENSE`. The art comes
   with it: `engine/ART-CREDITS.md` names the artists, whose credit your game has to keep.
