@@ -175,10 +175,12 @@ describe("setup.sh", () => {
     git("add", ...compose);
     git("commit", "-qm", "engine");
     const script = join(alone, "engine.sh");
-    git("tag", /^ENGINE_VERSION=(.+)$/mu.exec(readFileSync(script, "utf8"))![1]!);
+    git("tag", "v1");
     writeFileSync(
       script,
-      readFileSync(script, "utf8").replace(/^ENGINE_FROM=.*$/mu, `ENGINE_FROM=file://${root}`),
+      readFileSync(script, "utf8")
+        .replace(/^ENGINE_FROM=.*$/mu, `ENGINE_FROM=file://${root}`)
+        .replace(/^ENGINE_VERSION=.*$/mu, "ENGINE_VERSION=v1"),
     );
     const run = () =>
       execFileSync("bash", [join(alone, "setup.sh"), "staff@example.com"], {

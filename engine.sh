@@ -2,7 +2,7 @@
 # letters and numbers. To move to a newer one, change it and run setup.sh and start.sh. An address you
 # log in to with a key works too, such as git@github.com:you/engine.git.
 ENGINE_FROM=https://github.com/manytowns/manytowns.git
-ENGINE_VERSION=v0.4.3
+ENGINE_VERSION=63a280fc0bb7bb4c617fd68954e925920c57b7f1
 
 # The rest is for setup.sh and start.sh, which read this file. They find the game in $here, its keys
 # in $keys and the engine in $engine, where Docker has to run.
