@@ -344,6 +344,51 @@ describe("setup.sh", () => {
     expect(run("restore.sh", "one.tar")).toBe(`--then ${root}/games/mytown/start.sh one.tar\n`);
   });
 
+  it("gets exactly the commit it names, and says when there is none", () => {
+    const git = (...words: string[]) =>
+      execFileSync("git", ["-C", root, "-c", "user.name=a", "-c", "user.email=a@b.c", ...words], {
+        encoding: "utf8",
+        stdio: "pipe",
+      }).trim();
+    const alone = join(root, "alone/mytown");
+    git("init", "-q");
+    git("config", "uploadpack.allowAnySHA1InWant", "true");
+    git("add", ...compose);
+    git("commit", "-qm", "one");
+    const first = git("rev-parse", "HEAD");
+    git("commit", "-q", "--allow-empty", "-m", "two");
+    const second = git("rev-parse", "HEAD");
+    cpSync(join(root, "games/mytown"), alone, { recursive: true });
+    const script = join(alone, "engine.sh");
+    const pin = (commit: string) =>
+      writeFileSync(
+        script,
+        readFileSync(script, "utf8")
+          .replace(/^ENGINE_FROM=.*$/mu, `ENGINE_FROM=file://${root}`)
+          .replace(/^ENGINE_VERSION=.*$/mu, `ENGINE_VERSION=${commit}`),
+      );
+    const run = () =>
+      execFileSync("bash", [join(alone, "setup.sh"), "staff@example.com"], {
+        encoding: "utf8",
+        stdio: "pipe",
+      });
+    const has = () =>
+      execFileSync("git", ["-C", join(alone, "engine"), "rev-parse", "HEAD"], {
+        encoding: "utf8",
+      }).trim();
+    for (const commit of [first, second]) {
+      pin(commit);
+      expect(run()).toContain("Getting the engine");
+      expect(has()).toBe(commit);
+      expect(run()).not.toContain("Getting the engine");
+    }
+    const keys = readFileSync(join(alone, ".env"), "utf8");
+    pin("0".repeat(40));
+    expect(run).toThrow(/could not get 0{40}/u);
+    expect(has()).toBe(second);
+    expect(readFileSync(join(alone, ".env"), "utf8")).toBe(keys);
+  });
+
   describe("start.sh, before an update", () => {
     /** Runs it with a `docker` and an engine's backup.sh that only write down what they were asked. */
     const start = (...words: string[]) => {
@@ -380,6 +425,46 @@ describe("setup.sh", () => {
       expect(asked[0]).toBe("backup --before-update");
       expect(asked[1]).toBe("docker compose build");
       expect(asked.filter((line) => line.startsWith("backup"))).toHaveLength(1);
+    });
+
+    it("backs up between two engines that have the same number, and not when it is the same one", () => {
+      const git = (...words: string[]) =>
+        execFileSync("git", ["-C", root, "-c", "user.name=a", "-c", "user.email=a@b.c", ...words], {
+          encoding: "utf8",
+          stdio: "pipe",
+        }).trim();
+      git("init", "-q");
+      git("commit", "-q", "--allow-empty", "-m", "one");
+      // The stand-in for docker says that there is something saved.
+      const backups = () => start().asked.filter((line) => line.startsWith("backup"));
+      expect(backups()).toEqual(["backup "]);
+      expect(readFileSync(join(root, "runtime-data/started-engine"), "utf8").trim()).toBe(
+        git("rev-parse", "HEAD"),
+      );
+      expect(backups()).toEqual(["backup --before-update"]);
+      git("commit", "-q", "--allow-empty", "-m", "two");
+      expect(backups()).toEqual(["backup "]);
+    });
+
+    it("has nothing to back up the first time", () => {
+      execFileSync("git", ["init", "-q", root]);
+      execFileSync(
+        "git",
+        ["-C", root, "-c", "user.name=a", "-c", "user.email=a@b.c"].concat(
+          ["commit", "-q", "--allow-empty", "-m", "one"],
+        ),
+      );
+      program("bin/docker", 'echo "docker $*" >>"$ASKED"; [ "$1" != volume ]');
+      const { failed, asked } = start();
+      expect(failed).toBe("");
+      expect(asked.filter((line) => line.startsWith("backup"))).toEqual(["backup --before-update"]);
+    });
+
+    it("doesn't take a start that failed for one that worked", () => {
+      execFileSync("git", ["init", "-q", root]);
+      program("bin/docker", 'echo "docker $*" >>"$ASKED"; [ "$2" != build ]');
+      start();
+      expect(existsSync(join(root, "runtime-data/started-engine"))).toBe(false);
     });
 
     it("updates nothing when the backup fails", () => {

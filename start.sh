@@ -3,7 +3,7 @@
 #
 #   ./start.sh [--no-backup]
 #
-# When the engine's version has changed it makes a backup first, in ~/town-backups. --no-backup skips that.
+# When the engine has changed it makes a backup first, in ~/town-backups. --no-backup skips that.
 # Run setup.sh first. To stop: docker compose stop, in the engine's folder.
 set -euo pipefail
 
@@ -42,8 +42,17 @@ collection=runtime-data/world/lpc-collection.json
 chmod 644 "$collection"
 
 # Before anything of the new version runs. Engines up to 0.1.16 can't do it: they have no backup.sh.
+# --before-update looks only at the version's number, which two commits can share. So whenever this isn't
+# the commit that the saved game last started on, it gets a backup whatever the number says.
+started=runtime-data/started-engine
+commit="$([[ ! -e .git ]] || git rev-parse HEAD)"
+how=(--before-update)
+if [[ -n "$commit" && "$(cat "$started" 2>/dev/null)" != "$commit" ]] &&
+  docker volume inspect "$(value COMPOSE_PROJECT_NAME)_platform-db-data" >/dev/null 2>&1; then
+  how=()
+fi
 if [[ $# == 0 && -f scripts/backup.sh ]]; then
-  scripts/backup.sh --before-update ||
+  scripts/backup.sh "${how[@]}" ||
     fail "no backup could be made (above), so nothing is updated. To go on without one: ./start.sh --no-backup"
 fi
 docker compose build
@@ -79,4 +88,5 @@ wait $!
 # Discord and Google, which need the settings above. Engines up to 0.1.7 don't have them.
 [[ -n "$only_host" || ! -f infra/authentik/email-accounts/other-services.yaml ]] || settings email-accounts/other-services.yaml
 
+[[ -z "$commit" ]] || printf '%s\n' "$commit" >"$started"
 printf 'Ready: %s://%s\n' "$(value PROTOCOL)" "$(value PLAY_DOMAIN)"

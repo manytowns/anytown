@@ -1,5 +1,6 @@
-# Which engine this game runs on. To move to a newer one, change the version and run setup.sh and
-# start.sh. An address you log in to with a key works too, such as git@github.com:you/engine.git.
+# Which engine this game runs on: a version, such as v0.4.3, or the whole name of one commit, 40
+# letters and numbers. To move to a newer one, change it and run setup.sh and start.sh. An address you
+# log in to with a key works too, such as git@github.com:you/engine.git.
 ENGINE_FROM=https://github.com/manytowns/manytowns.git
 ENGINE_VERSION=v0.4.3
 
@@ -26,12 +27,26 @@ setting() { sed -nE "s/^ *\"$1\": *\"([^\"]*)\",? *\$/\1/p" "$here/settings.json
 get_engine() (
   umask 022
   [[ "$engine" == "$here/engine" ]] || return 0
-  if [[ "$(git -C "$engine" describe --tags --exact-match 2>/dev/null)" != "$ENGINE_VERSION" ]]; then
+  # A version can be moved to another commit. The whole name of a commit is always the same engine.
+  local is_commit="" has="" wanted="refs/tags/$ENGINE_VERSION:refs/tags/$ENGINE_VERSION"
+  if [[ "$ENGINE_VERSION" =~ ^[0-9a-f]{40}$ ]]; then
+    is_commit=true
+    wanted="$ENGINE_VERSION"
+  fi
+  if [[ -d "$engine/.git" ]]; then
+    if [[ -n "$is_commit" ]]; then
+      has="$(git -C "$engine" rev-parse HEAD 2>/dev/null || true)"
+    else
+      has="$(git -C "$engine" describe --tags --exact-match 2>/dev/null || true)"
+    fi
+  fi
+  if [[ "$has" != "$ENGINE_VERSION" ]]; then
     printf 'Getting the engine, %s.\n' "$ENGINE_VERSION"
     [[ -d "$engine/.git" ]] || git init -q "$engine"
-    git -C "$engine" fetch -q --depth 1 "$ENGINE_FROM" "refs/tags/$ENGINE_VERSION:refs/tags/$ENGINE_VERSION" ||
+    git -C "$engine" fetch -q --depth 1 "$ENGINE_FROM" "$wanted" ||
       fail "could not get $ENGINE_VERSION from $ENGINE_FROM (engine.sh)"
-    git -C "$engine" checkout -q --detach "$ENGINE_VERSION"
+    git -C "$engine" checkout -q --detach "$ENGINE_VERSION" ||
+      fail "could not put $ENGINE_VERSION in $engine: was something changed in there?"
   fi
   ln -sfn ../.env "$engine/.env"
   # A copy, because Docker sees only what is in the engine's folder. The folders themselves stay: a
