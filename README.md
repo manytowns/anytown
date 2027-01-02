@@ -35,11 +35,15 @@ You need Docker (Compose 2.24.4 or newer), git, Python 3 and `openssl`, and abou
 
 Run `start.sh` again after any change. To stop the game: `docker compose stop` in `engine/`.
 
-Your game stays on the engine version in `engine.sh` until you change it. It starts with the newest
-[stable one](https://github.com/manytowns/manytowns/releases/latest), which has run in a real game for a
-week. For what is new, take this week's from [all versions](https://github.com/manytowns/manytowns/releases).
+Your game stays on the engine version in `engine.sh` until you change it. It starts with 0.4.3, which is a
+**pre-release**: it hasn't yet run in a real game for a week, as a
+[stable one](https://github.com/manytowns/manytowns/releases/latest) has. The newest stable one when this was written,
+0.1.16, doesn't work with this version of Anytown. [All versions](https://github.com/manytowns/manytowns/releases)
+says which are stable now.
+
 To update: read "To update" in the changelog, change the version in `engine.sh`, then run `setup.sh` and `start.sh`,
-which makes a backup first (below). Leave `engine/` itself alone: your game is copied into it each time.
+which makes a backup first (below). Leave `engine/` itself alone: your game is copied into it each time. Coming from
+0.1.16 or older, read "From engine 0.1" first.
 
 ## Backups
 
@@ -57,6 +61,34 @@ other file of your own. Only `.env` is. Keep the rest in git or copy it yourself
 
 `engine/docs/running.md` has the rest, under "Looking after it": one every night, another computer, and going back to
 an older version.
+
+## From engine 0.1
+
+A game you copied from Anytown earlier doesn't get changes to these scripts by itself. Its `start.sh` makes no backup,
+so make it yourself the first time.
+
+1. Save or commit your game's own folder. The backup leaves it out.
+2. Write `ENGINE_VERSION=v0.4.3` in `engine.sh`. Nothing else in your game has to change.
+3. Run `./setup.sh`. It gets the new engine and keeps your keys. The game goes on running on the old one.
+4. Run `engine/scripts/backup.sh`, and go on only when it says "Saved".
+5. Run `./start.sh`.
+6. Look whether you can log in, and whether your maps, characters and NPCs are there.
+7. Open each map on the Maps page and press "Build it again". Older maps work without it, but miss some of what is new.
+
+For the next updates, take over `backup.sh`, `restore.sh`, `start.sh`, `engine.sh` and `src/game.ts` from here, unless
+you changed them. Do that only once the game is on 0.4.3: this `src/game.ts` doesn't start on 0.1.16.
+
+What to know before you begin:
+
+- **Writing the old version back doesn't undo it.** The database changes by itself (0010 to 0013), and an older engine
+  isn't made for that. Going back takes the backup from step 4, and loses what happened since.
+- **Names of props.** If your game or its setting has props of its own, none may have a name the engine has too. 0.2.0
+  took 173 new ones and 0.2.1 another 29: the changelog lists them. The start stops and says which name it is.
+- **Your town stays as it was built.** Only a new game gets the redrawn starter town and a greeter.
+- **Weapons in hand** have new pictures, which `start.sh` doesn't fetch for a game that has its character art already.
+  Run `engine/scripts/get-character-parts.sh` before step 5 to add them.
+- **Migrations of your own** and a changed copy of the engine's sign-in settings need more: see 0.2.0 and 0.4.0 in
+  `engine/CHANGELOG.md`.
 
 ## settings.json
 
