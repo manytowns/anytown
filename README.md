@@ -89,6 +89,8 @@ What to know before you begin:
 - **Names of props.** If your game or its setting has props of its own, none may have a name the engine has too. 0.2.0
   took 173 new ones and 0.2.1 another 29: the changelog lists them. The start stops and says which name it is.
 - **Your town stays as it was built**, at the same address. Only a new game gets the redrawn starter town and a greeter.
+- **NPCs can't be taken over or retired** where people sign in with an email address, neither old ones nor new ones.
+  They stand, talk and go off duty as they should. The engine doesn't mark their accounts as its own yet.
 - **Weapons in hand** have new pictures, which `start.sh` doesn't fetch for a game that has its character art already.
   Run `engine/scripts/get-character-parts.sh` before step 4 to add them.
 - **Migrations of your own** and a changed copy of the engine's sign-in settings need more: see 0.2.0 and 0.4.0 in
