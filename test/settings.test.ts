@@ -36,6 +36,21 @@ describe("the game's settings", () => {
     expect(() => readSettings({ ...settings, runBy: "" })).toThrow("runBy");
   });
 
+  it("can name a coordinator of towns other than manytowns.com", () => {
+    expect(settings.coordinator).toBeUndefined();
+    for (const coordinator of ["https://towns.example", "http://towns.localhost:3100"]) {
+      expect(readSettings({ ...settings, coordinator }).coordinator).toBe(coordinator);
+    }
+    for (const coordinator of [
+      "",
+      "towns.example",
+      "http://towns.example",
+      "https://a.example/b",
+    ]) {
+      expect(() => readSettings({ ...settings, coordinator })).toThrow("coordinator");
+    }
+  });
+
   it("can let people try it without an account, when 18 is old enough", () => {
     expect(settings.tryWithoutAccount).toBe(false);
     const open = { ...settings, tryWithoutAccount: true };

@@ -7,7 +7,8 @@ import { maps } from "./maps/templates.ts";
 import { loadSettings } from "./settings.ts";
 
 const settings = loadSettings();
-const { name, tagline, setting, settingProps, runBy, settingHome, firstTown } = settings;
+const { name, tagline, setting, settingProps, runBy, settingHome, coordinator, firstTown } =
+  settings;
 
 /** The props of the setting, and under `props` in this folder any of the game's own. */
 const props =
@@ -21,7 +22,7 @@ const props =
  */
 export const game: Game = {
   name: "blank",
-  site: { name, tagline, setting, worldLists: { runBy, settingHome } },
+  site: { name, tagline, setting, worldLists: { runBy, settingHome, directory: coordinator } },
   ...(props ? { props } : {}),
   open: () => ({
     places: { town: builtMapPath(firstTown) },
