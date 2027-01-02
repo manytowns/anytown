@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Starts this game, or brings it up to date after a change. The first time takes about ten minutes.
 #
-#   ./start.sh
+#   ./start.sh [--no-backup]
 #
+# When the engine's version has changed it makes a backup first, in ~/town-backups. --no-backup skips that.
 # Run setup.sh first. To stop: docker compose stop, in the engine's folder.
 set -euo pipefail
 
@@ -13,6 +14,7 @@ fail() {
 
 # shellcheck source=engine.sh
 source "$(dirname "${BASH_SOURCE[0]}")/engine.sh"
+[[ $# == 0 || "$*" == --no-backup ]] || fail "it knows only --no-backup"
 grep -qsx "GAME=$game" "$keys" || fail "run setup.sh first"
 get_engine
 get_setting_props
@@ -39,6 +41,11 @@ collection=runtime-data/world/lpc-collection.json
 [[ -f "$collection" ]] || printf '{ "collectionName": "", "textures": [] }\n' >"$collection"
 chmod 644 "$collection"
 
+# Before anything of the new version runs. Engines up to 0.1.16 can't do it: they have no backup.sh.
+if [[ $# == 0 && -f scripts/backup.sh ]]; then
+  scripts/backup.sh --before-update ||
+    fail "no backup could be made (above), so nothing is updated. To go on without one: ./start.sh --no-backup"
+fi
 docker compose build
 docker compose up --detach --wait platform-db
 database="postgres://platform:$(value PLATFORM_DB_PASSWORD)@platform-db:5432/platform"
