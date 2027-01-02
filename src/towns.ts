@@ -1,8 +1,5 @@
-import {
-  STARTER_TOWN_SLUG,
-  starterTownPlan,
-} from "@manytowns/api/src/map-templates/starter-town.ts";
 import type { MapPlan } from "@manytowns/wa-maps/src/plan/map-plan.ts";
+import { STARTER_TOWN_SLUG, starterTownPlan } from "./maps/starter-town.ts";
 
 /** The towns this game can open with, by the name `firstTown` has in settings.json. */
 export const TOWNS: Readonly<Record<string, () => MapPlan>> = {

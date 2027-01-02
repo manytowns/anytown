@@ -1,7 +1,8 @@
-# Which engine this game runs on. To move to a newer one, change the version and run setup.sh and
-# start.sh. An address you log in to with a key works too, such as git@github.com:you/engine.git.
+# Which engine this game runs on: a version, such as v0.4.3, or the whole name of one commit, 40
+# letters and numbers. To move to a newer one, change it and run setup.sh and start.sh. An address you
+# log in to with a key works too, such as git@github.com:you/engine.git.
 ENGINE_FROM=https://github.com/manytowns/manytowns.git
-ENGINE_VERSION=v0.1.16
+ENGINE_VERSION=0a1a5be8f567d0cfe1f1e0b2fef926752cb59f51
 
 # The rest is for setup.sh and start.sh, which read this file. They find the game in $here, its keys
 # in $keys and the engine in $engine, where Docker has to run.
@@ -26,19 +27,41 @@ setting() { sed -nE "s/^ *\"$1\": *\"([^\"]*)\",? *\$/\1/p" "$here/settings.json
 get_engine() (
   umask 022
   [[ "$engine" == "$here/engine" ]] || return 0
-  if [[ "$(git -C "$engine" describe --tags --exact-match 2>/dev/null)" != "$ENGINE_VERSION" ]]; then
+  # A version can be moved to another commit. The whole name of a commit is always the same engine.
+  local is_commit="" has="" wanted="refs/tags/$ENGINE_VERSION:refs/tags/$ENGINE_VERSION"
+  if [[ "$ENGINE_VERSION" =~ ^[0-9a-f]{40}$ ]]; then
+    is_commit=true
+    wanted="$ENGINE_VERSION"
+  fi
+  if [[ -d "$engine/.git" ]]; then
+    if [[ -n "$is_commit" ]]; then
+      has="$(git -C "$engine" rev-parse HEAD 2>/dev/null || true)"
+    else
+      has="$(git -C "$engine" describe --tags --exact-match 2>/dev/null || true)"
+    fi
+  fi
+  if [[ "$has" != "$ENGINE_VERSION" ]]; then
     printf 'Getting the engine, %s.\n' "$ENGINE_VERSION"
     [[ -d "$engine/.git" ]] || git init -q "$engine"
-    git -C "$engine" fetch -q --depth 1 "$ENGINE_FROM" "refs/tags/$ENGINE_VERSION:refs/tags/$ENGINE_VERSION" ||
+    git -C "$engine" fetch -q --depth 1 "$ENGINE_FROM" "$wanted" ||
       fail "could not get $ENGINE_VERSION from $ENGINE_FROM (engine.sh)"
-    git -C "$engine" checkout -q --detach "$ENGINE_VERSION"
+    git -C "$engine" checkout -q --detach "$ENGINE_VERSION" ||
+      fail "could not put $ENGINE_VERSION in $engine: was something changed in there?"
+  fi
+  # Up to engine 0.4 the starter town was the engine's. A game copied from Anytown before then asks for it
+  # there, and would stop only after its saved game had changed.
+  if [[ ! -e "$engine/packages/api/src/map-templates/starter-town.ts" ]] &&
+    grep -rqsE '@manytowns/api/src/map-templates/starter-(town|street)' "$here/src"; then
+    fail "this engine has no starter town. Copy src/maps/, src/towns.ts, src/game.ts and src/settings.ts from Anytown first. See README.md under \"From an earlier Anytown\"."
   fi
   ln -sfn ../.env "$engine/.env"
   # A copy, because Docker sees only what is in the engine's folder. The folders themselves stay: a
   # running game goes on reading its notices from there.
   mkdir -p "$engine/games/$game"
   find "$engine/games/$game" -name node_modules -prune -o ! -type d -exec rm -f {} +
-  tar -C "$here" --exclude=./engine --exclude=./.git --exclude=./.env --exclude=node_modules -cf - . |
+  # setup.sh can leave .env.new behind if interrupted. Neither key file belongs in the avatar mount.
+  tar -C "$here" --exclude=./engine --exclude=./.git --exclude=./.env --exclude=./.env.new \
+    --exclude=node_modules -cf - . |
     tar -C "$engine/games/$game" -xf -
 )
 

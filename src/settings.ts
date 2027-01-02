@@ -13,6 +13,8 @@ export interface Settings {
   runBy?: string;
   /** Who keeps the list of the setting's worlds, when the directory at manytowns.com doesn't know. */
   settingHome?: string;
+  /** Who keeps the list of towns and settings instead of manytowns.com. It runs no town and has no say here. */
+  coordinator?: string;
   /** A small "Powered by Manytowns" under the logo, where people log in. */
   poweredBy: boolean;
   /** The site's address. Its parts go in front: play., app., maps. and auth. */
@@ -34,6 +36,11 @@ const words =
   (longest: number) =>
   (value: unknown): boolean =>
     typeof value === "string" && value.trim() === value && value !== "" && value.length <= longest;
+
+/** An address on the internet, or one on this computer for trying it out. */
+const isOrigin = (value: unknown): boolean =>
+  typeof value === "string" &&
+  /^(?:https:\/\/[a-z0-9.-]+|http:\/\/[a-z0-9.-]+\.localhost)(?::\d+)?$/u.test(value);
 
 const CHECKS: Readonly<Record<keyof Settings, Check>> = {
   // setup.sh copies it to .env, where these mean something else.
@@ -58,11 +65,12 @@ const CHECKS: Readonly<Record<keyof Settings, Check>> = {
   ],
   runBy: [(value) => value === undefined || words(80)(value), "left out, or 1 to 80 letters"],
   settingHome: [
-    (value) =>
-      value === undefined ||
-      (typeof value === "string" &&
-        /^(?:https:\/\/[a-z0-9.-]+|http:\/\/[a-z0-9.-]+\.localhost)(?::\d+)?$/u.test(value)),
+    (value) => value === undefined || isOrigin(value),
     'left out, or the address of a world, such as "https://play.mill.example"',
+  ],
+  coordinator: [
+    (value) => value === undefined || isOrigin(value),
+    'left out, or the address of a coordinator, such as "https://towns.example"',
   ],
   poweredBy: [(value) => typeof value === "boolean", "true or false"],
   address: [
